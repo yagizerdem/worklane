@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:3000/api
+
+### Health
+GET {{baseUrl}}/health
+
+### Register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "displayName": "johndoe",
+  "password": "password123",
+  "confirmPassword": "password123"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "displayName": "johndoe",
+  "password": "password123"
+}
+
+### Me
+GET {{baseUrl}}/auth/me
+
+### Sign out
+POST {{baseUrl}}/auth/signout

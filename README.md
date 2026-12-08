@@ -46,6 +46,69 @@ mongodb://admin:admin123@localhost:27017/worklane?authSource=admin
 
 Data is persisted in the `mongo-data` Docker volume.
 
+## API
+
+API routes live under `src/app/api`. Every route handler is wrapped with `withErrorHandler` (`src/lib/with-error-handler.ts`) and returns an `IApiResponse<T>` body (`src/auxiliary/api-response.ts`):
+
+```ts
+interface IApiResponse<T> {
+  data: T;
+  error?: string;
+  httpStatusCode?: HttpStatusCode;
+  message: string;
+}
+```
+
+Example route:
+
+```ts
+import { ApiResponse } from "@auxiliary/api-response";
+import { AppError } from "@auxiliary/errors";
+import { withErrorHandler } from "@lib/with-error-handler";
+
+export const GET = withErrorHandler(async (request) => {
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) throw AppError.badRequest("id is required");
+
+  const body = ApiResponse.ok({ id });
+  return Response.json(body, { status: body.httpStatusCode });
+});
+```
+
+Errors thrown inside a handler are converted to an `IApiResponse` with the matching status code:
+
+| Error                                     | Status          |
+| ----------------------------------------- | --------------- |
+| `AppError` (e.g. `AppError.conflict()`)   | its own status  |
+| Zod / Mongoose validation error           | 400             |
+| Invalid ObjectId (`CastError`)            | 400             |
+| Invalid JSON body                         | 400             |
+| MongoDB duplicate key (`11000`)           | 409             |
+| Anything else                             | 500             |
+
+Field-level validation errors are returned in `data` as `{ [field]: message }`. Unexpected errors are logged on the server and return a generic message.
+
+### Health check
+
+```bash
+curl http://localhost:3000/api/health
+```
+
+Returns `200` with the database status when the app and MongoDB are up:
+
+```json
+{
+  "data": {
+    "status": "ok",
+    "database": "connected",
+    "uptime": 42,
+    "timestamp": "2026-12-08T19:30:00.000Z"
+  },
+  "httpStatusCode": 200,
+  "message": "OK"
+}
+```
+
 ## Getting Started
 
 First, run the development server:

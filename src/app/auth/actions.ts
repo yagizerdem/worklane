@@ -2,40 +2,22 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import {
+  createLoginSchema,
+  createRegisterSchema,
+  type LoginInput,
+  type RegisterInput,
+} from "@lib/auth-schemas";
 import { connectDB } from "@lib/db";
 import { hashPassword, verifyPassword } from "@lib/password";
 import { createSession } from "@lib/session";
 import { UserModel } from "@models/user-model";
 
-const nameField = z
-  .string()
-  .trim()
-  .min(1, { error: "This field is required." })
-  .max(64, { error: "Must be at most 64 characters." });
+const loginSchema = createLoginSchema();
+const registerSchema = createRegisterSchema();
 
-const loginSchema = z.object({
-  displayName: nameField,
-  password: z.string().min(1, { error: "Password is required." }),
-});
-
-const registerSchema = z
-  .object({
-    firstName: nameField,
-    lastName: nameField,
-    displayName: nameField,
-    password: z
-      .string()
-      .min(8, { error: "Must be at least 8 characters." })
-      .max(128, { error: "Must be at most 128 characters." }),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    error: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
-
-type LoginFields = keyof z.infer<typeof loginSchema>;
-type RegisterFields = keyof z.infer<typeof registerSchema>;
+type LoginFields = keyof LoginInput;
+type RegisterFields = keyof RegisterInput;
 
 export type LoginState =
   | {

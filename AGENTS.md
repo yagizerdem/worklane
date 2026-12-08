@@ -9,6 +9,11 @@
 - Use PascalCase for class and react component names.
 - Use the path aliases defined in `tsconfig.json` (e.g. `@components/...`, `@lib/...`, `@models/...`, `@app/...`) for imports instead of relative paths like `./` or `../`.
 
+## API Route Rules
+
+- Every API route handler (`src/app/api/**/route.ts`) must be wrapped with `withErrorHandler` from `@lib/with-error-handler`. Do not write try/catch blocks for error responses inside handlers; throw an `AppError` (e.g. `AppError.badRequest(...)`, `AppError.notFound(...)`) and let the wrapper turn it into a response.
+- Every API route must return a body of type `IApiResponse<T>` from `@auxiliary/api-response`. Build it with the `ApiResponse` helpers (e.g. `ApiResponse.ok(data)`, `ApiResponse.created(data)`) and use its `httpStatusCode` as the response status.
+
 ## Commit guidelines
 
 - Write meaningful commit messages.
