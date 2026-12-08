@@ -4,11 +4,34 @@ import {
   model,
   models,
   type HydratedDocument,
-  type InferSchemaType,
   type Model,
 } from "mongoose";
+import type { AuthUser } from "@dtos/auth-dtos";
 
-const userSchema = new Schema(
+export interface ProfileImage {
+  data: Buffer;
+  contentType: string;
+}
+
+export interface User {
+  displayName: string;
+  firstName: string;
+  lastName: string;
+  passwordHash: string;
+  profileImage?: ProfileImage;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const profileImageSchema = new Schema<ProfileImage>(
+  {
+    data: { type: Buffer, required: true },
+    contentType: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const userSchema = new Schema<User>(
   {
     displayName: {
       type: String,
@@ -33,6 +56,10 @@ const userSchema = new Schema(
       required: true,
       select: false,
     },
+    profileImage: {
+      type: profileImageSchema,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -45,8 +72,18 @@ const userSchema = new Schema(
   },
 );
 
-export type User = InferSchemaType<typeof userSchema>;
 export type UserDocument = HydratedDocument<User>;
 
 export const UserModel: Model<User> =
   (models.User as Model<User> | undefined) ?? model<User>("User", userSchema);
+
+export function toAuthUser(user: UserDocument): AuthUser {
+  return {
+    id: user.id,
+    displayName: user.displayName,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    createdAt: user.createdAt.toISOString(),
+    updatedAt: user.updatedAt.toISOString(),
+  };
+}

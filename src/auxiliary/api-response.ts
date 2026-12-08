@@ -2,6 +2,7 @@ import HttpStatusCode from "@auxiliary/http-status-code";
 import type { FormErrors } from "@auxiliary/errors";
 
 export interface IApiResponse<T> {
+  isSuccess: boolean;
   data: T;
   error?: string;
   httpStatusCode?: HttpStatusCode;
@@ -11,12 +12,14 @@ export interface IApiResponse<T> {
 type ApiResponseOptions<T> = IApiResponse<T>;
 
 export class ApiResponse<T> implements IApiResponse<T> {
+  public isSuccess: boolean;
   public data: T;
   public error?: string;
   public httpStatusCode?: HttpStatusCode;
   public message: string;
 
   constructor(options: ApiResponseOptions<T>) {
+    this.isSuccess = options.isSuccess;
     this.data = options.data;
     this.error = options.error;
     this.httpStatusCode = options.httpStatusCode;
@@ -25,6 +28,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
 
   static ok<T>(data: T, message = "OK") {
     return new ApiResponse<T>({
+      isSuccess: true,
       data,
       message,
       httpStatusCode: HttpStatusCode.OK,
@@ -33,6 +37,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
 
   static created<T>(data: T, message = "Created") {
     return new ApiResponse<T>({
+      isSuccess: true,
       data,
       message,
       httpStatusCode: HttpStatusCode.CREATED,
@@ -41,6 +46,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
 
   static accepted<T>(data: T, message = "Accepted") {
     return new ApiResponse<T>({
+      isSuccess: true,
       data,
       message,
       httpStatusCode: HttpStatusCode.ACCEPTED,
@@ -53,6 +59,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
     formErrors: FormErrors | null = null,
   ) {
     return new ApiResponse<FormErrors | null>({
+      isSuccess: false,
       data: formErrors,
       message,
       error: message,

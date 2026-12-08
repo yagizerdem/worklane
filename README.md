@@ -52,6 +52,7 @@ API routes live under `src/app/api`. Every route handler is wrapped with `withEr
 
 ```ts
 interface IApiResponse<T> {
+  isSuccess: boolean;
   data: T;
   error?: string;
   httpStatusCode?: HttpStatusCode;
@@ -98,6 +99,7 @@ Returns `200` with the database status when the app and MongoDB are up:
 
 ```json
 {
+  "isSuccess": true,
   "data": {
     "status": "ok",
     "database": "connected",

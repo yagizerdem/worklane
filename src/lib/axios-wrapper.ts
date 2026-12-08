@@ -1,8 +1,13 @@
 import axios, {
+  type AxiosError,
   type AxiosInstance,
   type AxiosRequestConfig,
   type CreateAxiosDefaults,
 } from "axios";
+import type { IApiResponse } from "@auxiliary/api-response";
+import type { FormErrors } from "@auxiliary/errors";
+
+export type ApiErrorResponse = AxiosError<IApiResponse<FormErrors | null>>;
 
 export class AxiosWrapper {
   private readonly client: AxiosInstance;

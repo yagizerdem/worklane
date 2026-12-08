@@ -1,3 +1,3 @@
-export function toFieldErrors(messages?: string[]) {
-  return messages?.map((message) => ({ message }));
+export function toFieldErrors(message?: string) {
+  return message ? [{ message }] : undefined;
 }

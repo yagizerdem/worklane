@@ -5,12 +5,10 @@ import type { AuthUser } from "@dtos/auth-dtos";
 
 type AuthProviderProps = {
   children: React.ReactNode;
-  initialUser?: AuthUser | null;
 };
 
 type AuthProviderState = {
   authUser: AuthUser | null;
-  isAuthenticated: boolean;
   setAuthUser: (authUser: AuthUser | null) => void;
 };
 
@@ -18,15 +16,11 @@ const AuthProviderContext = createContext<AuthProviderState | undefined>(
   undefined,
 );
 
-export function AuthProvider({
-  children,
-  initialUser = null,
-}: AuthProviderProps) {
-  const [authUser, setAuthUser] = useState<AuthUser | null>(initialUser);
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
 
   const value = {
     authUser,
-    isAuthenticated: authUser !== null,
     setAuthUser,
   };
 

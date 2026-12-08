@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "@components/ui/sonner";
-import { BaseProvider } from "@providers/base-provider";
+import { DefaultLayout } from "@layouts/default-layout";
 import "@app/globals.css";
 
 const geistSans = Geist({
@@ -41,10 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <BaseProvider>
-          {children}
-          <Toaster position="top-left" duration={5000} />
-        </BaseProvider>
+        <DefaultLayout>{children}</DefaultLayout>
       </body>
     </html>
   );

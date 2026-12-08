@@ -12,9 +12,21 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 const secretKey = new TextEncoder().encode(JWT_SECRET);
 
 const ALGORITHM = "HS256";
-const ISSUER = "worklane";
-const AUDIENCE = "worklane";
-const DEFAULT_EXPIRES_IN = "7d";
+const ISSUER =
+  process.env.ISSUER ||
+  (() => {
+    throw new Error("ISSUER environment variable is not set");
+  })();
+const AUDIENCE =
+  process.env.AUDIENCE ||
+  (() => {
+    throw new Error("AUDIENCE environment variable is not set");
+  })();
+const EXPIRES_IN =
+  process.env.JWT_EXPIRES_IN ||
+  (() => {
+    throw new Error("JWT_EXPIRES_IN environment variable is not set");
+  })();
 
 export type AuthTokenPayload = JWTPayload & {
   sub: string;
@@ -28,7 +40,6 @@ export type VerifyTokenResult =
 export async function createToken(
   userId: string,
   claims: Omit<AuthTokenPayload, "sub"> = {},
-  expiresIn: string | number = DEFAULT_EXPIRES_IN,
 ): Promise<string> {
   return new SignJWT(claims)
     .setProtectedHeader({ alg: ALGORITHM })
@@ -36,7 +47,7 @@ export async function createToken(
     .setIssuer(ISSUER)
     .setAudience(AUDIENCE)
     .setIssuedAt()
-    .setExpirationTime(expiresIn)
+    .setExpirationTime(EXPIRES_IN)
     .sign(secretKey);
 }
 
