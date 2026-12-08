@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { register } from "@app/auth/actions";
-import { toFieldErrors } from "@components/auth/to-field-errors";
+import { toFieldErrors } from "@app/auth/components/to-field-errors";
 import { Button } from "@components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -21,6 +22,8 @@ import {
   FieldLabel,
 } from "@components/ui/field";
 import { Input } from "@components/ui/input";
+import { ThemeToggle } from "@components/theme-toggle";
+import { BackToHomeButton } from "@app/auth/components/back-to-home-button";
 
 export function RegisterForm() {
   const [state, action, pending] = useActionState(register, undefined);
@@ -31,6 +34,9 @@ export function RegisterForm() {
       <CardHeader>
         <CardTitle className="text-xl">Create an account</CardTitle>
         <CardDescription>Get started with Worklane.</CardDescription>
+        <CardAction>
+          <ThemeToggle />
+        </CardAction>
       </CardHeader>
       <CardContent>
         <form id="register-form" action={action}>
@@ -118,6 +124,7 @@ export function RegisterForm() {
         <FieldDescription className="text-center">
           Already have an account? <Link href="/auth/login">Sign in</Link>
         </FieldDescription>
+        <BackToHomeButton />
       </CardFooter>
     </Card>
   );

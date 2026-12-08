@@ -1,4 +1,4 @@
-import { ParticlesBackground } from "@components/auth/particles-background";
+import { ParticlesBackground } from "@app/auth/components/particles-background";
 
 export default function AuthLayout({ children }: LayoutProps<"/auth">) {
   return (

@@ -6,6 +6,7 @@ import { login } from "@app/auth/actions";
 import { Button } from "@components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -20,7 +21,9 @@ import {
   FieldLabel,
 } from "@components/ui/field";
 import { Input } from "@components/ui/input";
-import { toFieldErrors } from "@components/auth/to-field-errors";
+import { ThemeToggle } from "@components/theme-toggle";
+import { BackToHomeButton } from "@app/auth/components/back-to-home-button";
+import { toFieldErrors } from "@app/auth/components/to-field-errors";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
@@ -30,6 +33,9 @@ export function LoginForm() {
       <CardHeader>
         <CardTitle className="text-xl">Sign in</CardTitle>
         <CardDescription>Welcome back to Worklane.</CardDescription>
+        <CardAction>
+          <ThemeToggle />
+        </CardAction>
       </CardHeader>
       <CardContent>
         <form id="login-form" action={action}>
@@ -74,6 +80,7 @@ export function LoginForm() {
         <FieldDescription className="text-center">
           Don&apos;t have an account? <Link href="/auth/register">Sign up</Link>
         </FieldDescription>
+        <BackToHomeButton />
       </CardFooter>
     </Card>
   );

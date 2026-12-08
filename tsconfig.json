@@ -22,6 +22,7 @@
       "@app/*": ["./src/app/*"],
       "@auxiliary/*": ["./src/auxiliary/*"],
       "@components/*": ["./src/components/*"],
+      "@dtos/*": ["./src/dtos/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@layouts/*": ["./src/layouts/*"],
       "@lib/*": ["./src/lib/*"],

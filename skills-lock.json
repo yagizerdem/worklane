@@ -1,10 +1,24 @@
 {
   "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "git-commit": {
       "commit": "ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268",
       "computedHash": "90716f49501831c6c0679509b295495021eae83923d6a39035ce7c2d9cd2e8f2",
       "skillPath": "skills/git-commit/SKILL.md",
       "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "responsive-design": {
+      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
+      "computedHash": "3ff2c1acd7067b5fbd30dc370364054f7d470d26e288cf3d454fed457478cdc0",
+      "skillPath": "plugins/ui-design/skills/responsive-design/SKILL.md",
+      "source": "wshobson/agents",
       "sourceType": "github"
     },
     "stream": {
@@ -19,6 +33,13 @@
       "computedHash": "15823ec4acb1459701ae6fb3865983cd8747353b585a7e31c3336f19b382b0f9",
       "skillPath": "skills/stream-react/SKILL.md",
       "source": "GetStream/agent-skills",
+      "sourceType": "github"
+    },
+    "tailwindcss-mobile-first": {
+      "commit": "5a1b1123b9e50aa9a66a61005ca6fe012cc7442d",
+      "computedHash": "bf65c2c7b85041091e3d9ebb6bc64accf168e0f67a0c11f82f69d4eb16ee19b4",
+      "skillPath": "plugins/tailwindcss-master/skills/tailwindcss-mobile-first/SKILL.md",
+      "source": "JosiahSiegel/claude-plugin-marketplace",
       "sourceType": "github"
     },
     "vercel-composition-patterns": {
