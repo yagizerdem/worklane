@@ -1,3 +1,22 @@
+## Development Rules
+
+- Do not add unnecessary comments.
+- Keep the code clean and readable.
+- Do not introduce new testing frameworks.
+- Do not left unused test files and other unnecessary files after writing code.
+- File naming convention is kebab-case, is a spesific framework enforces use other cases otherwise use kebab-case.
+- Use lower camel case for variable and function names.
+- Use PascalCase for class and react component names.
+- Use the path aliases defined in `tsconfig.json` (e.g. `@components/...`, `@lib/...`, `@models/...`, `@app/...`) for imports instead of relative paths like `./` or `../`.
+
+## Commit guidelines
+
+- Write meaningful commit messages.
+- Follow the project's commit message conventions.
+- Test your changes before committing.
+- Do not commit unfinished or broken code.
+- Write commit messages in English.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
