@@ -15,7 +15,6 @@ export class AxiosWrapper {
   constructor(config: CreateAxiosDefaults = {}) {
     this.client = axios.create({
       baseURL: "/api",
-      headers: { "Content-Type": "application/json" },
       ...config,
       withCredentials: true,
     });

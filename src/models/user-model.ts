@@ -23,9 +23,9 @@ export interface User {
   updatedAt: Date;
 }
 
-const profileImageSchema = new Schema<ProfileImage>(
+export const profileImageSchema = new Schema<ProfileImage>(
   {
-    data: { type: Buffer, required: true },
+    data: { type: Buffer, required: true, select: false },
     contentType: { type: String, required: true },
   },
   { _id: false },
@@ -58,7 +58,6 @@ const userSchema = new Schema<User>(
     },
     profileImage: {
       type: profileImageSchema,
-      select: false,
     },
   },
   {
@@ -85,5 +84,8 @@ export function toAuthUser(user: UserDocument): AuthUser {
     lastName: user.lastName,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
+    profileImageUrl: user.profileImage
+      ? `/api/users/${user.id}/profile-image?v=${user.updatedAt.getTime()}`
+      : undefined,
   };
 }

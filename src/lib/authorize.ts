@@ -1,13 +1,16 @@
 import "server-only";
 import { isValidObjectId } from "mongoose";
 import { cookies } from "next/headers";
+import { ApiResponse, type IApiResponse } from "@auxiliary/api-response";
 import { AppError } from "@auxiliary/errors";
+import HttpStatusCode from "@auxiliary/http-status-code";
 import { connectDB } from "@lib/db";
 import { verifyToken } from "@lib/jwt";
-import { UserModel, type UserDocument } from "@models/user-model";
+import { UserModel, toAuthUser } from "@models/user-model";
 import { decodeJwt } from "jose";
+import type { AuthUser } from "@dtos/auth-dtos";
 
-export async function authorize(): Promise<UserDocument> {
+export async function authorize(): Promise<AuthUser> {
   const token = (await cookies()).get(AUTH_COOKIE_NAME)?.value;
   if (!token) throw AppError.unauthorized();
 
@@ -25,7 +28,21 @@ export async function authorize(): Promise<UserDocument> {
   const user = await UserModel.findById(userId);
   if (!user) throw AppError.unauthorized("User not found");
 
-  return user;
+  return toAuthUser(user);
+}
+
+export async function getCurrentUser(): Promise<IApiResponse<AuthUser | null>> {
+  try {
+    return { ...ApiResponse.ok(await authorize()) };
+  } catch (error) {
+    if (
+      error instanceof AppError &&
+      error.httpStatusCode === HttpStatusCode.UNAUTHORIZED
+    ) {
+      return { ...ApiResponse.unauthorized(error.message), data: null };
+    }
+    throw error;
+  }
 }
 
 export const AUTH_COOKIE_NAME = "auth_token";

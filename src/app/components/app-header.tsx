@@ -1,10 +1,13 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { ImageUpIcon, LayersIcon, LogOutIcon, UserPenIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import type { IApiResponse } from "@auxiliary/api-response";
+import { AppError, type FormErrors } from "@auxiliary/errors";
 import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar";
 import { Button, buttonVariants } from "@components/ui/button";
 import {
@@ -28,15 +31,24 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@components/ui/field";
 import { Input } from "@components/ui/input";
 import { Skeleton } from "@components/ui/skeleton";
+import {
+  createUpdateUserSchema,
+  type AuthUser,
+  type UpdateUserDto,
+} from "@dtos/auth-dtos";
 import { api, type ApiErrorResponse } from "@lib/axios-wrapper";
+import { validate } from "@lib/utils";
 import { useAuth } from "@providers/auth-provider";
 import { ThemeToggle } from "@app/components/theme-toggle";
-import { authUserQueryKey, useAuthUser } from "@app/hooks/use-auth-user";
+import { authUserQueryKey, useAuthUser } from "@hooks/use-auth-user";
+
+const updateUserSchema = createUpdateUserSchema();
 
 export function AppHeader() {
   const queryClient = useQueryClient();
@@ -46,6 +58,7 @@ export function AppHeader() {
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
     null,
   );
+  const [formErrors, setFormErrors] = useState<FormErrors | null>(null);
 
   useEffect(() => {
     if (!profileImagePreview) return;
@@ -54,7 +67,10 @@ export function AppHeader() {
 
   function handleUpdateUserOpenChange(open: boolean) {
     setIsUpdateUserOpen(open);
-    if (!open) setProfileImagePreview(null);
+    if (!open) {
+      setProfileImagePreview(null);
+      setFormErrors(null);
+    }
   }
 
   function handleProfileImageChange(
@@ -64,8 +80,85 @@ export function AppHeader() {
     setProfileImagePreview(file ? URL.createObjectURL(file) : null);
   }
 
-  function handleUpdateUserSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const updateUserMutation = useMutation<
+    IApiResponse<AuthUser>,
+    ApiErrorResponse,
+    UpdateUserDto
+  >({
+    mutationFn: (dto) =>
+      api.patch<IApiResponse<AuthUser>, UpdateUserDto>(
+        "/auth/update-user",
+        dto,
+      ),
+  });
+
+  const uploadProfileImageMutation = useMutation<
+    IApiResponse<AuthUser>,
+    ApiErrorResponse,
+    { userId: string; profileImage: File }
+  >({
+    mutationFn: ({ userId, profileImage }) => {
+      const formData = new FormData();
+      formData.append("profileImage", profileImage);
+      return api.put<IApiResponse<AuthUser>, FormData>(
+        `/users/${userId}/profile-image`,
+        formData,
+      );
+    },
+  });
+
+  const isSavingProfile =
+    updateUserMutation.isPending || uploadProfileImageMutation.isPending;
+
+  function applyAuthUserResponse(response: IApiResponse<AuthUser>) {
+    setAuthUser(response.data);
+    queryClient.setQueryData(authUserQueryKey, response);
+  }
+
+  async function handleUpdateUserSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    setFormErrors(null);
+
+    try {
+      const dto = await validate(
+        updateUserSchema,
+        {
+          firstName: String(formData.get("firstName") ?? ""),
+          lastName: String(formData.get("lastName") ?? ""),
+          displayName: String(formData.get("displayName") ?? ""),
+        },
+        "Please fix the errors in the form.",
+      );
+      const userResponse = await updateUserMutation.mutateAsync(dto);
+      applyAuthUserResponse(userResponse);
+
+      const profileImage = formData.get("profileImage");
+      if (profileImage instanceof File && profileImage.size > 0) {
+        const imageResponse = await uploadProfileImageMutation.mutateAsync({
+          userId: userResponse.data.id,
+          profileImage,
+        });
+        applyAuthUserResponse(imageResponse);
+      }
+
+      handleUpdateUserOpenChange(false);
+      toast.success("Profile updated");
+    } catch (error) {
+      if (error instanceof AppError) {
+        setFormErrors(error.formErrors ?? null);
+        toast.error(error.message);
+        return;
+      }
+
+      const body = isAxiosError<IApiResponse<FormErrors | null>>(error)
+        ? error.response?.data
+        : undefined;
+      setFormErrors(body?.data ?? null);
+      toast.error(body?.message ?? "Something went wrong. Please try again.");
+    }
   }
 
   const signOutMutation = useMutation<unknown, ApiErrorResponse>({
@@ -113,6 +206,9 @@ export function AppHeader() {
                 }
               >
                 <Avatar>
+                  {authUser.profileImageUrl && (
+                    <AvatarImage src={authUser.profileImageUrl} alt="" />
+                  )}
                   <AvatarFallback className="uppercase">
                     {initials}
                   </AvatarFallback>
@@ -185,7 +281,11 @@ export function AppHeader() {
                 Change your profile picture and account details.
               </DialogDescription>
             </DialogHeader>
-            <form id="update-user-form" onSubmit={handleUpdateUserSubmit}>
+            <form
+              id="update-user-form"
+              onSubmit={handleUpdateUserSubmit}
+              noValidate
+            >
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="profileImage">
@@ -193,8 +293,11 @@ export function AppHeader() {
                   </FieldLabel>
                   <div className="flex items-center gap-4">
                     <Avatar className="size-16">
-                      {profileImagePreview && (
-                        <AvatarImage src={profileImagePreview} alt="" />
+                      {(profileImagePreview ?? authUser.profileImageUrl) && (
+                        <AvatarImage
+                          src={profileImagePreview ?? authUser.profileImageUrl}
+                          alt=""
+                        />
                       )}
                       <AvatarFallback className="text-lg uppercase">
                         {initials}
@@ -220,6 +323,7 @@ export function AppHeader() {
                     />
                   </div>
                   <FieldDescription>PNG, JPEG or WebP.</FieldDescription>
+                  <FieldError>{formErrors?.profileImage}</FieldError>
                 </Field>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field>
@@ -232,8 +336,10 @@ export function AppHeader() {
                       autoComplete="given-name"
                       maxLength={64}
                       defaultValue={authUser.firstName}
+                      aria-invalid={!!formErrors?.firstName}
                       className="h-11 sm:h-9"
                     />
+                    <FieldError>{formErrors?.firstName}</FieldError>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="updateLastName">Last name</FieldLabel>
@@ -243,8 +349,10 @@ export function AppHeader() {
                       autoComplete="family-name"
                       maxLength={64}
                       defaultValue={authUser.lastName}
+                      aria-invalid={!!formErrors?.lastName}
                       className="h-11 sm:h-9"
                     />
+                    <FieldError>{formErrors?.lastName}</FieldError>
                   </Field>
                 </div>
                 <Field>
@@ -257,8 +365,10 @@ export function AppHeader() {
                     autoComplete="username"
                     maxLength={64}
                     defaultValue={authUser.displayName}
+                    aria-invalid={!!formErrors?.displayName}
                     className="h-11 sm:h-9"
                   />
+                  <FieldError>{formErrors?.displayName}</FieldError>
                 </Field>
               </FieldGroup>
             </form>
@@ -272,8 +382,9 @@ export function AppHeader() {
                 type="submit"
                 form="update-user-form"
                 className="h-11 sm:h-9"
+                disabled={isSavingProfile}
               >
-                Save changes
+                {isSavingProfile ? "Saving..." : "Save changes"}
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -7,9 +7,16 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-schibsted-grotesk);
+  --color-lane-paper: var(--lane-paper);
+  --color-lane-ink: var(--lane-ink);
+  --color-lane-cobalt: var(--lane-cobalt);
+  --color-lane-amber: var(--lane-amber);
+  --color-lane-mist: var(--lane-mist);
+  --color-lane-surface: var(--lane-surface);
+  --color-lane-on-amber: var(--lane-on-amber);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -81,6 +88,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --lane-paper: #f3f5f1;
+  --lane-ink: #13203b;
+  --lane-cobalt: #2c5bd6;
+  --lane-amber: #e9a23b;
+  --lane-mist: #d8dee4;
+  --lane-surface: #ffffff;
+  --lane-on-amber: #13203b;
 }
 
 .dark {
@@ -115,6 +129,13 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --lane-paper: #101a2e;
+  --lane-ink: #e8ecf3;
+  --lane-cobalt: #86a6ff;
+  --lane-amber: #f2b65a;
+  --lane-mist: #26324a;
+  --lane-surface: #0b1322;
+  --lane-on-amber: #13203b;
 }
 
 @layer base {

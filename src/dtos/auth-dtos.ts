@@ -25,6 +25,14 @@ export function createRegisterSchema() {
   });
 }
 
+export function createUpdateUserSchema() {
+  return z.object({
+    firstName: nameField,
+    lastName: nameField,
+    displayName: nameField,
+  });
+}
+
 export interface AuthUser {
   id: string;
   displayName: string;
@@ -32,7 +40,11 @@ export interface AuthUser {
   lastName: string;
   createdAt: string;
   updatedAt: string;
+  profileImageUrl?: string;
 }
 
 export type LoginDto = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterDto = z.infer<ReturnType<typeof createRegisterSchema>>;
+export type UpdateUserDto = z.infer<
+  ReturnType<typeof createUpdateUserSchema>
+>;
