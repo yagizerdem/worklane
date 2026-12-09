@@ -28,6 +28,7 @@
       "@lib/*": ["./src/lib/*"],
       "@models/*": ["./src/models/*"],
       "@providers/*": ["./src/providers/*"],
+      "@seeders/*": ["./src/seeders/*"],
       "@utils/*": ["./src/utils/*"]
     }
   },

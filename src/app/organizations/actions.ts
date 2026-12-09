@@ -1,12 +1,17 @@
 "use server";
 
+import { isValidObjectId } from "mongoose";
 import { ApiResponse, type IApiResponse } from "@auxiliary/api-response";
-import type { OrganizationSummary } from "@dtos/organization-dtos";
+import type {
+  OrganizationMemeber,
+  OrganizationSummary,
+} from "@dtos/organization-dtos";
 import { getCurrentUser } from "@lib/authorize";
 import {
   OrganizationModel,
   toOrganizationSummary,
 } from "@models/organization-model";
+import type { UserDocument } from "@models/user-model";
 
 export async function getMyOrganizations(): Promise<
   IApiResponse<OrganizationSummary[] | null>
@@ -29,4 +34,47 @@ export async function getMyOrganizations(): Promise<
   );
 
   return { ...ApiResponse.ok(summaries) };
+}
+
+export async function getMembers(
+  organizationId: string,
+): Promise<IApiResponse<OrganizationMemeber[] | null>> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser.isSuccess || !currentUser.data) {
+    return ApiResponse.unauthorized("User not authorized");
+  }
+
+  const user = currentUser.data;
+
+  if (!isValidObjectId(organizationId)) {
+    return { ...ApiResponse.notFound("Organization not found") };
+  }
+
+  const organization = await OrganizationModel.findOne({
+    _id: organizationId,
+    $or: [{ adminUser: user.id }, { members: user.id }],
+  }).populate<{ members: UserDocument[] }>({
+    path: "members",
+    select:
+      "displayName firstName lastName profileImage.contentType createdAt updatedAt",
+  });
+
+  if (!organization) {
+    return { ...ApiResponse.notFound("Organization not found") };
+  }
+
+  const members: OrganizationMemeber[] = organization.members.map((member) => {
+    return {
+      id: member._id.toString(),
+      displayName: member.displayName,
+      firstName: member.firstName,
+      lastName: member.lastName,
+      profileImage: {
+        mimeType: member.profileImage?.contentType || "",
+        data: member.profileImage?.data,
+      },
+    };
+  });
+
+  return { ...ApiResponse.ok(members) };
 }

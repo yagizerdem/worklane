@@ -3,7 +3,7 @@ import z from "zod";
 export function createCreateOrganizationSchema() {
   return z.object({
     name: z
-      .string()
+      .string({ error: "Organization name is required" })
       .trim()
       .min(1, { error: "Organization name is required" })
       .max(64, { error: "Must be at most 64 characters" }),
@@ -28,3 +28,14 @@ export interface OrganizationSummary {
 export type CreateOrganizationDto = z.input<
   ReturnType<typeof createCreateOrganizationSchema>
 >;
+
+export interface OrganizationMemeber {
+  id: string;
+  displayName: string;
+  firstName: string;
+  lastName: string;
+  profileImage: {
+    mimeType: string;
+    data: Buffer<ArrayBufferLike> | undefined;
+  };
+}

@@ -3,6 +3,7 @@
 import { TooltipProvider } from "@components/ui/tooltip";
 import { AppProvider } from "@providers/app-provider";
 import { AuthProvider } from "@providers/auth-provider";
+import { ChatProvider } from "@providers/chat-provider";
 import { QueryProvider } from "@providers/query-provider";
 import { ThemeProvider } from "@providers/theme-provider";
 
@@ -16,7 +17,9 @@ export function BaseProvider({ children }: BaseProviderProps) {
       <QueryProvider>
         <AppProvider>
           <AuthProvider>
-            <TooltipProvider>{children}</TooltipProvider>
+            <ChatProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+            </ChatProvider>
           </AuthProvider>
         </AppProvider>
       </QueryProvider>

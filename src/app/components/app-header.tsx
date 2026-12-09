@@ -175,6 +175,9 @@ export function AppHeader() {
   const initials = authUser
     ? `${authUser.firstName[0] ?? ""}${authUser.lastName[0] ?? ""}`
     : "";
+  const profileImageUrl = authUser?.profileImage.mimeType
+    ? `/api/users/${authUser.id}/profile-image?v=${new Date(authUser.updatedAt).getTime()}`
+    : undefined;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
@@ -206,8 +209,8 @@ export function AppHeader() {
                 }
               >
                 <Avatar>
-                  {authUser.profileImageUrl && (
-                    <AvatarImage src={authUser.profileImageUrl} alt="" />
+                  {profileImageUrl && (
+                    <AvatarImage src={profileImageUrl} alt="" />
                   )}
                   <AvatarFallback className="uppercase">
                     {initials}
@@ -293,9 +296,9 @@ export function AppHeader() {
                   </FieldLabel>
                   <div className="flex items-center gap-4">
                     <Avatar className="size-16">
-                      {(profileImagePreview ?? authUser.profileImageUrl) && (
+                      {(profileImagePreview ?? profileImageUrl) && (
                         <AvatarImage
-                          src={profileImagePreview ?? authUser.profileImageUrl}
+                          src={profileImagePreview ?? profileImageUrl}
                           alt=""
                         />
                       )}

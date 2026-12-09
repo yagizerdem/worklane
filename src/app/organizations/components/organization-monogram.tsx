@@ -3,7 +3,7 @@ type OrganizationMonogramProps = {
   name: string;
 };
 
-function getHue(seed: string) {
+export function getHue(seed: string) {
   let hash = 0;
   for (const char of seed) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0;
@@ -11,7 +11,7 @@ function getHue(seed: string) {
   return Math.abs(hash) % 360;
 }
 
-function getInitials(name: string) {
+export function getInitials(name: string) {
   const words = name.trim().split(/\s+/);
   const initials =
     words.length > 1 ? `${words[0][0]}${words[1][0]}` : name.slice(0, 2);

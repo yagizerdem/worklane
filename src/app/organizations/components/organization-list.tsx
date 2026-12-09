@@ -1,4 +1,5 @@
 import { Building2Icon, UsersIcon } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import HttpStatusCode from "@auxiliary/http-status-code";
 import { badgeVariants } from "@components/ui/badge";
@@ -54,34 +55,36 @@ export async function OrganizationList() {
       </p>
       <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
         {organizations.map((organization) => (
-          <li
-            key={organization.id}
-            className="flex min-h-18 items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5"
-          >
-            <OrganizationMonogram
-              id={organization.id}
-              name={organization.name}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h2 className="truncate font-medium">{organization.name}</h2>
-                {organization.isAdmin && (
-                  <span className={badgeVariants({ variant: "secondary" })}>
-                    Admin
-                  </span>
-                )}
+          <li key={organization.id}>
+            <Link
+              href={`/organizations/${organization.id}`}
+              className="flex min-h-18 items-center gap-3 px-4 py-3.5 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:bg-muted sm:gap-4 sm:px-5"
+            >
+              <OrganizationMonogram
+                id={organization.id}
+                name={organization.name}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate font-medium">{organization.name}</h2>
+                  {organization.isAdmin && (
+                    <span className={badgeVariants({ variant: "secondary" })}>
+                      Admin
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-sm text-muted-foreground">
+                  {organization.description ?? "No description"}
+                </p>
               </div>
-              <p className="truncate text-sm text-muted-foreground">
-                {organization.description ?? "No description"}
-              </p>
-            </div>
-            <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
-              <UsersIcon className="size-4" aria-hidden="true" />
-              {organization.memberCount}
-              <span className="sr-only">
-                {organization.memberCount === 1 ? "member" : "members"}
+              <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground tabular-nums">
+                <UsersIcon className="size-4" aria-hidden="true" />
+                {organization.memberCount}
+                <span className="sr-only">
+                  {organization.memberCount === 1 ? "member" : "members"}
+                </span>
               </span>
-            </span>
+            </Link>
           </li>
         ))}
       </ul>

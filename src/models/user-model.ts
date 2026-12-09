@@ -84,8 +84,9 @@ export function toAuthUser(user: UserDocument): AuthUser {
     lastName: user.lastName,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
-    profileImageUrl: user.profileImage
-      ? `/api/users/${user.id}/profile-image?v=${user.updatedAt.getTime()}`
-      : undefined,
+    profileImage: {
+      mimeType: user.profileImage?.contentType ?? "",
+      data: user.profileImage?.data,
+    },
   };
 }

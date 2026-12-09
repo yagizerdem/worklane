@@ -7,6 +7,7 @@ export interface IApiResponse<T> {
   error?: string;
   httpStatusCode?: HttpStatusCode;
   message: string;
+  formErrors?: FormErrors;
 }
 
 type ApiResponseOptions<T> = IApiResponse<T>;
@@ -17,6 +18,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
   public error?: string;
   public httpStatusCode?: HttpStatusCode;
   public message: string;
+  public formErrors?: FormErrors;
 
   constructor(options: ApiResponseOptions<T>) {
     this.isSuccess = options.isSuccess;
@@ -24,6 +26,7 @@ export class ApiResponse<T> implements IApiResponse<T> {
     this.error = options.error;
     this.httpStatusCode = options.httpStatusCode;
     this.message = options.message;
+    this.formErrors = options.formErrors;
   }
 
   static ok<T>(data: T, message = "OK") {
@@ -58,12 +61,13 @@ export class ApiResponse<T> implements IApiResponse<T> {
     message: string,
     formErrors: FormErrors | null = null,
   ) {
-    return new ApiResponse<FormErrors | null>({
+    return new ApiResponse<null>({
       isSuccess: false,
-      data: formErrors,
+      data: null,
       message,
       error: message,
       httpStatusCode,
+      formErrors: formErrors || undefined,
     });
   }
 

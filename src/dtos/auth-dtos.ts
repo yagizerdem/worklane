@@ -40,11 +40,12 @@ export interface AuthUser {
   lastName: string;
   createdAt: string;
   updatedAt: string;
-  profileImageUrl?: string;
+  profileImage: {
+    mimeType: string;
+    data: Buffer<ArrayBufferLike> | undefined;
+  };
 }
 
 export type LoginDto = z.infer<ReturnType<typeof createLoginSchema>>;
 export type RegisterDto = z.infer<ReturnType<typeof createRegisterSchema>>;
-export type UpdateUserDto = z.infer<
-  ReturnType<typeof createUpdateUserSchema>
->;
+export type UpdateUserDto = z.infer<ReturnType<typeof createUpdateUserSchema>>;
