@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppHeader } from "@app/components/app-header";
 import { CreateOrganizationButton } from "@app/organizations/components/create-organization-button";
-import { OrganizationList } from "@app/organizations/components/organization-list";
+import { OrganizationBrowser } from "@app/organizations/components/organization-browser";
 import { OrganizationListSkeleton } from "@app/organizations/components/organization-list-skeleton";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default function OrganizationsPage() {
           <CreateOrganizationButton className="hidden sm:inline-flex" />
         </div>
         <Suspense fallback={<OrganizationListSkeleton />}>
-          <OrganizationList />
+          <OrganizationBrowser />
         </Suspense>
       </main>
     </>

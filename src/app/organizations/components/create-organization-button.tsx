@@ -1,14 +1,18 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { PlusIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { ImageUpIcon, PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { IApiResponse } from "@auxiliary/api-response";
 import { AppError, type FormErrors } from "@auxiliary/errors";
-import { Button } from "@components/ui/button";
+import { OrganizationMonogram } from "@app/organizations/components/organization-monogram";
+import {
+  organizationsQueryKey,
+  uploadOrganizationImage,
+} from "@app/organizations/organization-requests";
+import { Button, buttonVariants } from "@components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -46,9 +50,15 @@ export function CreateOrganizationButton({
   variant = "inline",
   className,
 }: CreateOrganizationButtonProps) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [formErrors, setFormErrors] = useState<FormErrors | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!imagePreview) return;
+    return () => URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
 
   const createOrganizationMutation = useMutation<
     IApiResponse<OrganizationSummary>,
@@ -64,7 +74,15 @@ export function CreateOrganizationButton({
 
   function handleOpenChange(open: boolean) {
     setIsOpen(open);
-    if (!open) setFormErrors(null);
+    if (!open) {
+      setFormErrors(null);
+      setImagePreview(null);
+    }
+  }
+
+  function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const image = event.target.files?.[0];
+    setImagePreview(image ? URL.createObjectURL(image) : null);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -82,9 +100,15 @@ export function CreateOrganizationButton({
         "Please fix the errors in the form.",
       );
       const response = await createOrganizationMutation.mutateAsync(dto);
+      const image = formData.get("image");
+      if (image instanceof File && image.size > 0) {
+        await uploadOrganizationImage(response.data.id, image).catch(() =>
+          toast.error("Organization created, but the photo was not uploaded."),
+        );
+      }
       handleOpenChange(false);
       toast.success(`${response.data.name} created`);
-      router.refresh();
+      queryClient.invalidateQueries({ queryKey: organizationsQueryKey });
     } catch (error) {
       if (error instanceof AppError) {
         setFormErrors(error.formErrors ?? null);
@@ -137,6 +161,38 @@ export function CreateOrganizationButton({
             noValidate
           >
             <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="organizationImage">Photo</FieldLabel>
+                <div className="flex items-center gap-4">
+                  <OrganizationMonogram
+                    id="new-organization"
+                    name="New organization"
+                    imageUrl={imagePreview}
+                    className="size-16 rounded-2xl"
+                  />
+                  <label
+                    htmlFor="organizationImage"
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "h-11 cursor-pointer sm:h-9",
+                    })}
+                  >
+                    <ImageUpIcon />
+                    Choose photo
+                  </label>
+                  <input
+                    id="organizationImage"
+                    name="image"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={handleImageChange}
+                  />
+                </div>
+                <FieldDescription>
+                  Optional. PNG, JPEG or WebP, up to 2 MB.
+                </FieldDescription>
+              </Field>
               <Field data-invalid={!!formErrors?.name}>
                 <FieldLabel htmlFor="organizationName">Name</FieldLabel>
                 <Input

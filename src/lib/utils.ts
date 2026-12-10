@@ -3,6 +3,10 @@ import { AppError, type FormErrors } from "@auxiliary/errors";
 
 export { cn } from "cn";
 
+export function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export async function validate<TSchema extends z.ZodType>(
   schema: TSchema,
   input: unknown,

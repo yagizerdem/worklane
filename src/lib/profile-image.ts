@@ -36,3 +36,14 @@ export function getGroupImageUrl(
     origin,
   );
 }
+
+export function getOrganizationImageUrl(
+  organization: ProfileImageOwner,
+  origin = "",
+): string | undefined {
+  return getVersionedImageUrl(
+    `/api/organizations/${organization.id}/image`,
+    organization,
+    origin,
+  );
+}

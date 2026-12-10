@@ -8,6 +8,7 @@ import {
   type Types,
 } from "mongoose";
 import type { OrganizationSummary } from "@dtos/organization-dtos";
+import { getOrganizationImageUrl } from "@lib/profile-image";
 import { profileImageSchema, type ProfileImage } from "@models/user-model";
 
 export interface Organization {
@@ -70,6 +71,15 @@ export function toOrganizationSummary(
       ...organization.members.map(String),
     ]).size,
     isAdmin: organization.adminUser.equals(userId),
+    adminUserId: String(organization.adminUser),
+    imageUrl:
+      getOrganizationImageUrl({
+        id: String(organization._id),
+        updatedAt: organization.updatedAt,
+        profileImage: {
+          mimeType: organization.profileImage?.contentType ?? "",
+        },
+      }) ?? null,
     createdAt: organization.createdAt.toISOString(),
   };
 }
