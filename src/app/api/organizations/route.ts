@@ -22,6 +22,7 @@ export const POST = withErrorHandler(async (request) => {
     name,
     description,
     adminUser: user.id,
+    members: [user.id],
   });
 
   const body = ApiResponse.created(

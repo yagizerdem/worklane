@@ -47,7 +47,7 @@ export async function seedOrganizations(
     organizations.map(({ admin, members, ...organization }) => ({
       ...organization,
       adminUser: getUserId(admin),
-      members: members.map(getUserId),
+      members: [admin, ...members].map(getUserId),
     })),
   );
 }

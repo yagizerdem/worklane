@@ -76,12 +76,12 @@ Kaynak: `src/seeders/organization-seeder.ts`
 
 | Ad                 | Açıklama                                       | Admin      | Üyeler                   | Toplam üye |
 | ------------------ | ---------------------------------------------- | ---------- | ------------------------ | ---------- |
-| Analytical Engines | Building the machines that compute everything. | `ada`      | `alan`, `grace`          | 3          |
-| Compiler Guild     | Turning human words into machine instructions. | `grace`    | `dennis`, `ada`, `linus` | 4          |
-| Kernel Crew        | Low-level systems and operating system work.   | `linus`    | `dennis`                 | 2          |
-| Apollo Software    | Flight software for missions that cannot fail. | `margaret` | —                        | 1          |
+| Analytical Engines | Building the machines that compute everything. | `ada`      | `ada`, `alan`, `grace`   | 3          |
+| Compiler Guild     | Turning human words into machine instructions. | `grace`    | `grace`, `dennis`, `ada`, `linus` | 4 |
+| Kernel Crew        | Low-level systems and operating system work.   | `linus`    | `linus`, `dennis`        | 2          |
+| Apollo Software    | Flight software for missions that cannot fail. | `margaret` | `margaret`               | 1          |
 
-Toplam üye sayısı, uygulamadaki `memberCount` hesabıyla aynıdır: admin ve `members` listesindeki benzersiz kullanıcıların sayısı.
+Admin, `members` listesine de kayıtlıdır. Toplam üye sayısı, uygulamadaki `memberCount` hesabıyla aynıdır: admin ve `members` listesindeki benzersiz kullanıcıların sayısı.
 
 Organizasyonlar profil fotoğrafı olmadan oluşturulur.
 
