@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type {
+  ChannelState,
   Channel as StreamChannel,
   StreamChat,
   UserResponse,
@@ -25,6 +26,7 @@ import {
   ChannelAvatar,
   type ChannelAvatarProps,
   ChannelHeader,
+  ChannelHeaderSubtitle,
   Chat,
   defaultMessageBubbleContentSet,
   MessageBubbleContent,
@@ -32,7 +34,10 @@ import {
   MessageComposer,
   MessageList,
   ThreadHeader,
+  useChannel,
+  useDisplayedTypingUsers,
   useMessageContext,
+  useStateStore,
   useWorkspaceNavigation,
   WithComponents,
 } from "stream-chat-react";
@@ -158,6 +163,38 @@ function GroupInfoButton() {
   );
 }
 
+type ChannelStateValue = ReturnType<ChannelState["getLatestValue"]>;
+
+const groupPresenceSelector = ({
+  memberCount,
+  members,
+  watchers,
+}: ChannelStateValue) => ({ memberCount, members, watchers });
+
+function ConversationHeaderSubtitle() {
+  const { onOpenGroupInfo } = useContext(ConversationHeaderContext);
+  const channel = useChannel();
+  const { memberCount, members, watchers } = useStateStore(
+    channel.state,
+    groupPresenceSelector,
+  );
+  const isTyping = useDisplayedTypingUsers(channel).length > 0;
+
+  if (!onOpenGroupInfo || isTyping) return <ChannelHeaderSubtitle />;
+
+  const onlineCount = Object.values(members).filter(
+    ({ user }) =>
+      !!user?.online || (!!user?.id && Object.hasOwn(watchers, user.id)),
+  ).length;
+
+  return (
+    <div className="str-chat__channel-header__data__subtitle">
+      {memberCount === 1 ? "1 member" : `${memberCount} members`} ·{" "}
+      {onlineCount} online
+    </div>
+  );
+}
+
 function ChannelHeaderAvatar(props: ChannelAvatarProps) {
   const { onOpenGroupInfo } = useContext(ConversationHeaderContext);
 
@@ -215,7 +252,9 @@ export function ChatPanel({
     async (client: StreamChat, key: string) => {
       if (!conversation) return;
       const channelId = await resolveChannelId(organizationId, conversation);
-      const channel = await client.channel("messaging", channelId).watch();
+      const channel = await client
+        .channel("messaging", channelId)
+        .watch({ presence: true });
       return { key, channel };
     },
   );
@@ -446,6 +485,7 @@ function ChannelsView({ channel }: ChannelsViewProps) {
       <ChannelSlot slot="channel">
         <ChannelHeader
           Avatar={ChannelHeaderAvatar}
+          Subtitle={ConversationHeaderSubtitle}
           StartContent={ConversationBackButton}
           EndContent={GroupInfoButton}
         />
