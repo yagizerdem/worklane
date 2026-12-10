@@ -7,6 +7,7 @@ import {
   MessageSquareWarningIcon,
   RefreshCwIcon,
   UsersIcon,
+  VideoIcon,
 } from "lucide-react";
 import {
   createContext,
@@ -49,6 +50,7 @@ import {
 } from "stream-chat-react/slot-layout";
 import type { IApiResponse } from "@auxiliary/api-response";
 import { GroupInfoDialog } from "@app/organizations/[id]/components/group-info-dialog";
+import { useOngoingCall } from "@app/organizations/[id]/components/use-ongoing-call";
 import {
   ImageZoomDialog,
   ProfileImageViewer,
@@ -65,14 +67,16 @@ import {
   EmptyTitle,
 } from "@components/ui/empty";
 import { Spinner } from "@components/ui/spinner";
+import { toast } from "sonner";
 import type { GroupSummary } from "@dtos/group-dtos";
 import type { OrganizationMemeber } from "@dtos/organization-dtos";
-import type { StreamChannelDto } from "@dtos/stream-dtos";
+import type { StreamCallDto, StreamChannelDto } from "@dtos/stream-dtos";
 import { useAuthUser } from "@hooks/use-auth-user";
 import { api } from "@lib/axios-wrapper";
 import { cn } from "@lib/utils";
 import { useChat } from "@providers/chat-provider";
 import { useTheme } from "@providers/theme-provider";
+import { useVideo } from "@providers/video-provider";
 
 export type Conversation =
   | { kind: "direct"; member: OrganizationMemeber }
@@ -123,11 +127,17 @@ async function resolveChannelId(
 type ConversationHeaderActions = {
   onBack: () => void;
   onOpenGroupInfo: (() => void) | null;
+  onStartCall: (() => void) | null;
+  hasOngoingCall: boolean;
+  isStartingCall: boolean;
 };
 
 const ConversationHeaderContext = createContext<ConversationHeaderActions>({
   onBack: () => {},
   onOpenGroupInfo: null,
+  onStartCall: null,
+  hasOngoingCall: false,
+  isStartingCall: false,
 });
 
 function ConversationBackButton() {
@@ -160,6 +170,47 @@ function GroupInfoButton() {
     >
       <InfoIcon className="size-5" />
     </Button>
+  );
+}
+
+function VideoCallButton() {
+  const { onStartCall, hasOngoingCall, isStartingCall } = useContext(
+    ConversationHeaderContext,
+  );
+  if (!onStartCall) return null;
+
+  if (hasOngoingCall) {
+    return (
+      <Button
+        onClick={onStartCall}
+        className="h-11 gap-1.5 rounded-full px-3 sm:h-9"
+      >
+        <VideoIcon />
+        Join
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onStartCall}
+      disabled={isStartingCall}
+      aria-label="Start video call"
+      className="size-11"
+    >
+      {isStartingCall ? <Spinner /> : <VideoIcon className="size-5" />}
+    </Button>
+  );
+}
+
+function ConversationHeaderEnd() {
+  return (
+    <div className="flex items-center">
+      <VideoCallButton />
+      <GroupInfoButton />
+    </div>
   );
 }
 
@@ -238,10 +289,8 @@ export function ChatPanel({
   const { authUser } = useAuthUser();
   const [groupInfoId, setGroupInfoId] = useState<string | null>(null);
   const group = conversation?.kind === "group" ? conversation.group : null;
-  const headerActions: ConversationHeaderActions = {
-    onBack,
-    onOpenGroupInfo: group ? () => setGroupInfoId(group.id) : null,
-  };
+  const { videoClient, openLobby } = useVideo();
+  const [isStartingCall, setIsStartingCall] = useState(false);
   const isDarkTheme = useIsDarkTheme();
   const [channelState, setChannelState] =
     useState<ConversationChannelState | null>(null);
@@ -286,6 +335,45 @@ export function ChatPanel({
 
   const current =
     channelState && channelState.key === conversationKey ? channelState : null;
+  const ongoingCall = useOngoingCall(current?.channel?.id ?? null);
+
+  async function startCall() {
+    if (!videoClient || !conversation) return;
+    if (ongoingCall) {
+      openLobby(ongoingCall);
+      return;
+    }
+
+    setIsStartingCall(true);
+    try {
+      const { data } = await api.post<IApiResponse<StreamCallDto>>(
+        "/stream/calls",
+        {
+          organizationId,
+          kind: conversation.kind,
+          targetId:
+            conversation.kind === "direct"
+              ? conversation.member.id
+              : conversation.group.id,
+        },
+      );
+      await videoClient
+        .call(data.type, data.id)
+        .get({ ring: true, video: true });
+    } catch {
+      toast.error("Could not start the call. Please try again.");
+    } finally {
+      setIsStartingCall(false);
+    }
+  }
+
+  const headerActions: ConversationHeaderActions = {
+    onBack,
+    onOpenGroupInfo: group ? () => setGroupInfoId(group.id) : null,
+    onStartCall: videoClient ? startCall : null,
+    hasOngoingCall: ongoingCall !== null,
+    isStartingCall,
+  };
 
   return (
     <section
@@ -487,7 +575,7 @@ function ChannelsView({ channel }: ChannelsViewProps) {
           Avatar={ChannelHeaderAvatar}
           Subtitle={ConversationHeaderSubtitle}
           StartContent={ConversationBackButton}
-          EndContent={GroupInfoButton}
+          EndContent={ConversationHeaderEnd}
         />
         <MessageList onUserClick={handleUserClick} />
         <MessageComposer />

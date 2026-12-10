@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { StreamClient } from "@stream-io/node-sdk";
 import { getProfileImageUrl } from "@lib/profile-image";
 import type { UserDocument } from "@models/user-model";
@@ -43,4 +44,12 @@ export async function upsertStreamUsers(
       ),
     })),
   );
+}
+
+export function createDirectChannelId(
+  organizationId: string,
+  userIds: string[],
+) {
+  const key = [organizationId, ...[...userIds].sort()].join(":");
+  return `dm-${createHash("sha256").update(key).digest("hex").slice(0, 40)}`;
 }

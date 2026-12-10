@@ -3,12 +3,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { StreamChat } from "stream-chat";
 import { useCreateChatClient } from "stream-chat-react";
-import type { IApiResponse } from "@auxiliary/api-response";
 import type { AuthUser } from "@dtos/auth-dtos";
 import type { OrganizationMemeber } from "@dtos/organization-dtos";
-import { api } from "@lib/axios-wrapper";
 import { getProfileImageUrl } from "@lib/profile-image";
-import { withRetry } from "@lib/with-retry";
+import { fetchStreamToken, streamApiKey } from "@lib/stream-token";
 import { useAuth } from "@providers/auth-provider";
 
 type ChatProviderProps = {
@@ -24,22 +22,6 @@ type ChatProviderState = {
 const ChatProviderContext = createContext<ChatProviderState | undefined>(
   undefined,
 );
-
-const STREAM_CHAT_API_KEY =
-  process.env.NEXT_PUBLIC_STREAM_CHAT_API_KEY ??
-  (() => {
-    throw new Error(
-      "NEXT_PUBLIC_STREAM_CHAT_API_KEY environment variable must be defined",
-    );
-  })();
-
-async function fetchStreamToken() {
-  const { data } = await withRetry(
-    () => api.get<IApiResponse<{ token: string }>>("/stream/token"),
-    { retries: 3 },
-  );
-  return data.token;
-}
 
 export function ChatProvider({ children }: ChatProviderProps) {
   const { authUser } = useAuth();
@@ -73,9 +55,12 @@ type StreamChatConnectorProps = {
   onClientChange: (client: StreamChat | null) => void;
 };
 
-function StreamChatConnector({ user, onClientChange }: StreamChatConnectorProps) {
+function StreamChatConnector({
+  user,
+  onClientChange,
+}: StreamChatConnectorProps) {
   const client = useCreateChatClient({
-    apiKey: STREAM_CHAT_API_KEY,
+    apiKey: streamApiKey,
     tokenOrProvider: fetchStreamToken,
     userData: {
       id: user.id,

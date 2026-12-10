@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { isValidObjectId } from "mongoose";
 import { ApiResponse } from "@auxiliary/api-response";
 import { AppError } from "@auxiliary/errors";
@@ -7,18 +6,17 @@ import {
   type StreamChannelDto,
 } from "@dtos/stream-dtos";
 import { authorize } from "@lib/authorize";
-import { streamClient, upsertStreamUsers } from "@lib/stream-chat-server";
+import {
+  createDirectChannelId,
+  streamClient,
+  upsertStreamUsers,
+} from "@lib/stream-chat-server";
 import { validate } from "@lib/utils";
 import { withErrorHandler } from "@lib/with-error-handler";
 import { OrganizationModel } from "@models/organization-model";
 import { UserModel } from "@models/user-model";
 
 const createChannelSchema = createCreateChannelSchema();
-
-function createDirectChannelId(organizationId: string, userIds: string[]) {
-  const key = [organizationId, ...[...userIds].sort()].join(":");
-  return `dm-${createHash("sha256").update(key).digest("hex").slice(0, 40)}`;
-}
 
 export const POST = withErrorHandler(async (request) => {
   const user = await authorize();

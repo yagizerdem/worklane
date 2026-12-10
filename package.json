@@ -7,12 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "tsx --conditions=react-server --env-file=.env.local src/seeders/index.ts"
+    "seed": "tsx --conditions=react-server --env-file=.env.local src/seeders/index.ts",
+    "setup:video": "tsx --conditions=react-server --env-file=.env.local src/scripts/setup-video-call-type.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@shadcn/react": "^0.3.1",
     "@stream-io/node-sdk": "^0.9.8",
+    "@stream-io/video-react-sdk": "^1.47.1",
     "@tanstack/react-query": "^5.108.7",
     "@tsparticles/basic": "^4.6.0",
     "@tsparticles/engine": "^4.6.0",
