@@ -5,6 +5,8 @@ import {
   InfoIcon,
   MessageCircleIcon,
   MessageSquareWarningIcon,
+  RefreshCwIcon,
+  UsersIcon,
 } from "lucide-react";
 import {
   createContext,
@@ -14,16 +16,25 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { Channel as StreamChannel, StreamChat } from "stream-chat";
+import type {
+  Channel as StreamChannel,
+  StreamChat,
+  UserResponse,
+} from "stream-chat";
 import {
   ChannelAvatar,
   type ChannelAvatarProps,
   ChannelHeader,
   Chat,
+  defaultMessageBubbleContentSet,
+  MessageBubbleContent,
+  type MessageBubbleContentSetItem,
   MessageComposer,
   MessageList,
   ThreadHeader,
+  useMessageContext,
   useWorkspaceNavigation,
+  WithComponents,
 } from "stream-chat-react";
 import {
   ChannelSlot,
@@ -33,10 +44,16 @@ import {
 } from "stream-chat-react/slot-layout";
 import type { IApiResponse } from "@auxiliary/api-response";
 import { GroupInfoDialog } from "@app/organizations/[id]/components/group-info-dialog";
-import { ProfileImageViewer } from "@components/profile-image-viewer";
+import {
+  ImageZoomDialog,
+  ProfileImageViewer,
+  type ZoomedImage,
+} from "@components/profile-image-viewer";
+import { Avatar, AvatarFallback } from "@components/ui/avatar";
 import { Button } from "@components/ui/button";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -142,6 +159,18 @@ function GroupInfoButton() {
 }
 
 function ChannelHeaderAvatar(props: ChannelAvatarProps) {
+  const { onOpenGroupInfo } = useContext(ConversationHeaderContext);
+
+  if (onOpenGroupInfo && !props.imageUrl) {
+    return (
+      <Avatar className="size-10">
+        <AvatarFallback>
+          <UsersIcon className="size-5" />
+        </AvatarFallback>
+      </Avatar>
+    );
+  }
+
   return (
     <ProfileImageViewer src={props.imageUrl} name={props.userName ?? ""}>
       <ChannelAvatar {...props} />
@@ -179,7 +208,9 @@ export function ChatPanel({
   const isDarkTheme = useIsDarkTheme();
   const [channelState, setChannelState] =
     useState<ConversationChannelState | null>(null);
-  const conversationKey = conversation && getConversationKey(conversation);
+  const [attempt, setAttempt] = useState(0);
+  const conversationKey =
+    conversation && `${getConversationKey(conversation)}:${attempt}`;
   const openConversation = useEffectEvent(
     async (client: StreamChat, key: string) => {
       if (!conversation) return;
@@ -235,8 +266,18 @@ export function ChatPanel({
         <PanelMessage
           icon={<MessageSquareWarningIcon />}
           title="Chat is unavailable"
-          description="We couldn't open this conversation. Refresh the page to try again."
+          description="We couldn't open this conversation. Check your connection and try again."
           onBack={onBack}
+          action={
+            <Button
+              variant="outline"
+              className="h-11 gap-2 sm:h-9"
+              onClick={() => setAttempt((current) => current + 1)}
+            >
+              <RefreshCwIcon />
+              Try again
+            </Button>
+          }
         />
       ) : !streamChat || !current ? (
         <div
@@ -281,9 +322,16 @@ type PanelMessageProps = {
   title: string;
   description: string;
   onBack?: () => void;
+  action?: React.ReactNode;
 };
 
-function PanelMessage({ icon, title, description, onBack }: PanelMessageProps) {
+function PanelMessage({
+  icon,
+  title,
+  description,
+  onBack,
+  action,
+}: PanelMessageProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {onBack && (
@@ -306,17 +354,72 @@ function PanelMessage({ icon, title, description, onBack }: PanelMessageProps) {
             <EmptyTitle>{title}</EmptyTitle>
             <EmptyDescription>{description}</EmptyDescription>
           </EmptyHeader>
+          {action && <EmptyContent>{action}</EmptyContent>}
         </Empty>
       </div>
     </div>
   );
 }
 
+const senderColorClassNames = [
+  "text-chart-1",
+  "text-chart-2",
+  "text-chart-3",
+  "text-chart-4",
+  "text-chart-5",
+];
+
+function getSenderColorClassName(userId: string) {
+  let hash = 0;
+  for (const char of userId) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return senderColorClassNames[Math.abs(hash) % senderColorClassNames.length];
+}
+
+function MessageSenderName() {
+  const { groupStyles, isMyMessage, message } = useMessageContext();
+  const groupStyle = groupStyles?.[0];
+  const isFirstInRun =
+    !groupStyle || groupStyle === "top" || groupStyle === "single";
+  if (isMyMessage() || !message.user || !isFirstInRun) return null;
+
+  return (
+    <p
+      className={cn(
+        "truncate px-3 pt-1.5 text-xs font-semibold",
+        getSenderColorClassName(message.user.id),
+      )}
+    >
+      {message.user.name || message.user.id}
+    </p>
+  );
+}
+
+const groupBubbleContentSet: MessageBubbleContentSetItem[] = [
+  {
+    type: "senderName",
+    Component: MessageSenderName,
+    isVisible: ({ message }) => !!message.user,
+  },
+  ...defaultMessageBubbleContentSet,
+];
+
+function GroupMessageBubbleContent() {
+  return (
+    <MessageBubbleContent messageBubbleContentSet={groupBubbleContentSet} />
+  );
+}
+
+const groupMessageOverrides = {
+  MessageBubbleContent: GroupMessageBubbleContent,
+};
+
 type ChannelsViewProps = {
   channel: StreamChannel;
 };
 
 function ChannelsView({ channel }: ChannelsViewProps) {
+  const { onOpenGroupInfo } = useContext(ConversationHeaderContext);
+  const [zoomedImage, setZoomedImage] = useState<ZoomedImage | null>(null);
   const { openChannel } = useWorkspaceNavigation();
   const openWatchedChannel = useEffectEvent((watchedChannel: StreamChannel) =>
     openChannel(watchedChannel),
@@ -326,7 +429,19 @@ function ChannelsView({ channel }: ChannelsViewProps) {
     openWatchedChannel(channel);
   }, [channel]);
 
-  return (
+  function handleUserClick(
+    event: React.BaseSyntheticEvent,
+    user: Pick<UserResponse, "id" | "image" | "name">,
+  ) {
+    if (typeof user.image !== "string" || !user.image) return;
+    setZoomedImage({
+      src: user.image,
+      name: user.name || user.id,
+      origin: event.currentTarget as HTMLElement,
+    });
+  }
+
+  const content = (
     <>
       <ChannelSlot slot="channel">
         <ChannelHeader
@@ -334,16 +449,26 @@ function ChannelsView({ channel }: ChannelsViewProps) {
           StartContent={ConversationBackButton}
           EndContent={GroupInfoButton}
         />
-        <MessageList />
+        <MessageList onUserClick={handleUserClick} />
         <MessageComposer />
       </ChannelSlot>
       <div className="absolute inset-0 z-10 flex min-w-0 bg-background empty:hidden md:static md:z-auto md:w-96 md:shrink-0 md:border-l">
         <ThreadSlot slot="thread">
           <ThreadHeader />
-          <MessageList />
+          <MessageList onUserClick={handleUserClick} />
           <MessageComposer />
         </ThreadSlot>
       </div>
+      <ImageZoomDialog
+        image={zoomedImage}
+        onClose={() => setZoomedImage(null)}
+      />
     </>
+  );
+
+  return onOpenGroupInfo ? (
+    <WithComponents overrides={groupMessageOverrides}>{content}</WithComponents>
+  ) : (
+    content
   );
 }
