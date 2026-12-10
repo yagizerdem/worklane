@@ -2,11 +2,44 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "stream-chat-react/dist/css/index.css" layer(stream);
+@import "./themes.css";
 
 @layer stream-overrides {
   .str-chat {
     --str-chat__font-family: var(--font-geist-sans), system-ui, sans-serif;
+    --str-chat__accent-primary: var(--primary);
+    --str-chat__button-primary-bg: var(--primary);
+    --str-chat__button-primary-text: var(--primary-foreground);
+    --str-chat__text-link: var(--primary);
+    --str-chat__text-primary: var(--foreground);
+    --str-chat__text-secondary: var(--muted-foreground);
+    --str-chat__background-core-app: var(--background);
+    --str-chat__background-core-elevation-1: var(--card);
+    --str-chat__background-core-surface-subtle: var(--muted);
+    --str-chat__border-core-default: var(--border);
+    --str-chat__chat-bg-outgoing: color-mix(
+      in oklab,
+      var(--primary) 16%,
+      var(--card)
+    );
+    --str-chat__chat-border-outgoing: color-mix(
+      in oklab,
+      var(--primary) 24%,
+      var(--card)
+    );
+    --str-chat__chat-text-outgoing: var(--foreground);
+    --str-chat__chat-bg-incoming: var(--card);
+    --str-chat__chat-border-incoming: var(--border);
+    --str-chat__chat-text-incoming: var(--foreground);
   }
+
+  .str-chat__message-metadata__name {
+    display: none;
+  }
+}
+
+html {
+  overscroll-behavior-y: contain;
 }
 
 @custom-variant dark (&:is(.dark *));

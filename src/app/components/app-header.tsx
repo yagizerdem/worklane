@@ -5,7 +5,6 @@ import { isAxiosError } from "axios";
 import {
   ChevronDownIcon,
   ImageUpIcon,
-  LayersIcon,
   LogOutIcon,
   UserPenIcon,
 } from "lucide-react";
@@ -14,6 +13,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { IApiResponse } from "@auxiliary/api-response";
 import { AppError, type FormErrors } from "@auxiliary/errors";
+import { AppLogo } from "@components/app-logo";
 import { ProfileImageViewer } from "@components/profile-image-viewer";
 import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar";
 import { Button, buttonVariants } from "@components/ui/button";
@@ -53,7 +53,7 @@ import { api, type ApiErrorResponse } from "@lib/axios-wrapper";
 import { getProfileImageUrl } from "@lib/profile-image";
 import { validate } from "@lib/utils";
 import { useAuth } from "@providers/auth-provider";
-import { ThemeToggle } from "@app/components/theme-toggle";
+import { ThemePicker } from "@app/components/theme-picker";
 import { authUserQueryKey, useAuthUser } from "@hooks/use-auth-user";
 
 const updateUserSchema = createUpdateUserSchema();
@@ -193,9 +193,7 @@ export function AppHeader() {
           aria-label="Worklane home"
           className="flex min-h-11 items-center gap-2 rounded-md font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <LayersIcon className="size-4" />
-          </span>
+          <AppLogo />
           <span className="text-base sm:text-lg">Worklane</span>
         </Link>
 
@@ -284,7 +282,7 @@ export function AppHeader() {
             </>
           )}
 
-          <ThemeToggle className="size-11 sm:size-9" />
+          <ThemePicker className="size-11 sm:size-9" />
         </nav>
       </div>
       {authUser && (
