@@ -360,8 +360,11 @@ export function ChatPanel({
       await videoClient
         .call(data.type, data.id)
         .get({ ring: true, video: true });
-    } catch {
-      toast.error("Could not start the call. Please try again.");
+    } catch (error) {
+      console.error("Could not start the call", error);
+      toast.error(
+        `Could not start the call: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
     } finally {
       setIsStartingCall(false);
     }

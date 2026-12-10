@@ -33,6 +33,8 @@ const VideoProviderContext = createContext<VideoProviderState | undefined>(
   undefined,
 );
 
+let pendingVideoDisconnect: Promise<void> | undefined;
+
 export function VideoProvider({ children }: VideoProviderProps) {
   const { authUser } = useAuth();
   const [videoClient, setVideoClient] = useState<StreamVideoClient | null>(
@@ -82,15 +84,42 @@ function VideoClientConnector({
   }));
 
   useEffect(() => {
-    const client = StreamVideoClient.getOrCreateInstance({
-      apiKey: streamApiKey,
-      user: getUserData(),
-      tokenProvider: fetchStreamToken,
+    const streamUser = getUserData();
+    let disposed = false;
+    let releaseClient: (() => Promise<void>) | undefined;
+
+    async function initializeClient() {
+      // The SDK keeps the instance cached until disconnectUser finishes.
+      await pendingVideoDisconnect;
+      if (disposed) return;
+
+      const client = StreamVideoClient.getOrCreateInstance({
+        apiKey: streamApiKey,
+        user: streamUser,
+        tokenProvider: fetchStreamToken,
+      });
+      const subscription = client.state.connectedUser$.subscribe(
+        (connectedUser) => {
+          onClientChange(connectedUser?.id === streamUser.id ? client : null);
+        },
+      );
+      releaseClient = () => {
+        subscription.unsubscribe();
+        return client.disconnectUser();
+      };
+    }
+
+    initializeClient().catch((error) => {
+      console.error("Could not initialize Stream Video", error);
     });
-    onClientChange(client);
 
     return () => {
-      client.disconnectUser().catch(console.error);
+      disposed = true;
+      if (releaseClient) {
+        pendingVideoDisconnect = releaseClient().catch((error) => {
+          console.error("Could not disconnect Stream Video", error);
+        });
+      }
       onClientChange(null);
     };
   }, [onClientChange]);
