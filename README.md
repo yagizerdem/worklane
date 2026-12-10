@@ -89,6 +89,23 @@ Errors thrown inside a handler are converted to an `IApiResponse` with the match
 
 Field-level validation errors are returned in `data` as `{ [field]: message }`. Unexpected errors are logged on the server and return a generic message.
 
+### Mongoose list queries
+
+Use `ApiFeatures` with a Mongoose list query and `request.nextUrl.searchParams`. Pass the public fields that the endpoint allows clients to filter or sort by:
+
+```ts
+const features = new ApiFeatures(query, request.nextUrl.searchParams)
+  .filter(["status", "createdAt"])
+  .sort(["createdAt", "_id"])
+  .limit()
+  .offset();
+
+const rows = await features.query.exec();
+```
+
+For example: `?status=active&createdAt[gte]=2026-01-01&sort=-createdAt,_id&limit=20&offset=40`.
+Filters support equality and the `eq`, `gt`, `gte`, `lt`, and `lte` operators. `limit` must be positive and `offset` must be non-negative. Omitted parameters leave the original query unchanged.
+
 ### Health check
 
 ```bash
