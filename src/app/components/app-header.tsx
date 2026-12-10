@@ -2,12 +2,19 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { ImageUpIcon, LayersIcon, LogOutIcon, UserPenIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ImageUpIcon,
+  LayersIcon,
+  LogOutIcon,
+  UserPenIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { IApiResponse } from "@auxiliary/api-response";
 import { AppError, type FormErrors } from "@auxiliary/errors";
+import { ProfileImageViewer } from "@components/profile-image-viewer";
 import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar";
 import { Button, buttonVariants } from "@components/ui/button";
 import {
@@ -43,6 +50,7 @@ import {
   type UpdateUserDto,
 } from "@dtos/auth-dtos";
 import { api, type ApiErrorResponse } from "@lib/axios-wrapper";
+import { getProfileImageUrl } from "@lib/profile-image";
 import { validate } from "@lib/utils";
 import { useAuth } from "@providers/auth-provider";
 import { ThemeToggle } from "@app/components/theme-toggle";
@@ -175,9 +183,7 @@ export function AppHeader() {
   const initials = authUser
     ? `${authUser.firstName[0] ?? ""}${authUser.lastName[0] ?? ""}`
     : "";
-  const profileImageUrl = authUser?.profileImage.mimeType
-    ? `/api/users/${authUser.id}/profile-image?v=${new Date(authUser.updatedAt).getTime()}`
-    : undefined;
+  const profileImageUrl = authUser ? getProfileImageUrl(authUser) : undefined;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
@@ -197,16 +203,11 @@ export function AppHeader() {
           {isLoading ? (
             <Skeleton className="size-11 rounded-full sm:size-9" />
           ) : authUser ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Open profile menu"
-                    className="size-11 rounded-full sm:size-9"
-                  />
-                }
+            <div className="flex items-center">
+              <ProfileImageViewer
+                src={profileImageUrl}
+                name={`${authUser.firstName} ${authUser.lastName}`}
+                className="grid size-11 place-items-center sm:size-9"
               >
                 <Avatar>
                   {profileImageUrl && (
@@ -216,37 +217,51 @@ export function AppHeader() {
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col gap-0.5">
-                    <span className="truncate text-sm text-foreground">
-                      {authUser.firstName} {authUser.lastName}
-                    </span>
-                    <span className="truncate font-normal">
-                      @{authUser.displayName}
-                    </span>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="min-h-11 sm:min-h-8"
-                  onClick={() => setIsUpdateUserOpen(true)}
+              </ProfileImageViewer>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Open profile menu"
+                      className="size-11 rounded-full sm:size-9"
+                    />
+                  }
                 >
-                  <UserPenIcon />
-                  Update user
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  className="min-h-11 sm:min-h-8"
-                  disabled={signOutMutation.isPending}
-                  onClick={() => signOutMutation.mutate()}
-                >
-                  <LogOutIcon />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <ChevronDownIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="flex flex-col gap-0.5">
+                      <span className="truncate text-sm text-foreground">
+                        {authUser.firstName} {authUser.lastName}
+                      </span>
+                      <span className="truncate font-normal">
+                        @{authUser.displayName}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="min-h-11 sm:min-h-8"
+                    onClick={() => setIsUpdateUserOpen(true)}
+                  >
+                    <UserPenIcon />
+                    Update user
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="min-h-11 sm:min-h-8"
+                    disabled={signOutMutation.isPending}
+                    onClick={() => signOutMutation.mutate()}
+                  >
+                    <LogOutIcon />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           ) : (
             <>
               <Link
@@ -295,17 +310,22 @@ export function AppHeader() {
                     Profile picture
                   </FieldLabel>
                   <div className="flex items-center gap-4">
-                    <Avatar className="size-16">
-                      {(profileImagePreview ?? profileImageUrl) && (
-                        <AvatarImage
-                          src={profileImagePreview ?? profileImageUrl}
-                          alt=""
-                        />
-                      )}
-                      <AvatarFallback className="text-lg uppercase">
-                        {initials}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ProfileImageViewer
+                      src={profileImagePreview ?? profileImageUrl}
+                      name={`${authUser.firstName} ${authUser.lastName}`}
+                    >
+                      <Avatar className="size-16">
+                        {(profileImagePreview ?? profileImageUrl) && (
+                          <AvatarImage
+                            src={profileImagePreview ?? profileImageUrl}
+                            alt=""
+                          />
+                        )}
+                        <AvatarFallback className="text-lg uppercase">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                    </ProfileImageViewer>
                     <label
                       htmlFor="profileImage"
                       className={buttonVariants({
