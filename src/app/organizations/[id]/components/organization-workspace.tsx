@@ -9,13 +9,17 @@ import {
   type Conversation,
 } from "@app/organizations/[id]/components/chat-panel";
 import { LeftBar } from "@app/organizations/[id]/components/left-bar";
+import { organizationsQueryKey } from "@app/organizations/organization-requests";
+import type { IApiResponse } from "@auxiliary/api-response";
 import type { GroupSummary, OrganizationGroups } from "@dtos/group-dtos";
+import type { OrganizationSummary } from "@dtos/organization-dtos";
+import { api } from "@lib/axios-wrapper";
 import { useChat } from "@providers/chat-provider";
 
 type Selection = { kind: Conversation["kind"]; id: string };
 
 const getGroupsQueryKey = (organizationId: string) =>
-  ["organizations", organizationId, "groups"] as const;
+  [...organizationsQueryKey, organizationId, "groups"] as const;
 
 export function OrganizationWorkspace() {
   const { organizationMembers, setOrganizationMembers } = useChat();
@@ -27,6 +31,27 @@ export function OrganizationWorkspace() {
     queryKey: getGroupsQueryKey(organizationId),
     queryFn: async () => {
       const response = await getGroups(organizationId);
+      if (!response.isSuccess || !response.data) {
+        throw new Error(response.message);
+      }
+      return response.data;
+    },
+  });
+
+  const organizationQuery = useQuery({
+    queryKey: [...organizationsQueryKey, organizationId, "detail"],
+    queryFn: async () => {
+      const response = await api.get<IApiResponse<OrganizationSummary>>(
+        `/organizations/${organizationId}`,
+      );
+      return response.data;
+    },
+  });
+
+  const membersQuery = useQuery({
+    queryKey: [...organizationsQueryKey, organizationId, "members"],
+    queryFn: async () => {
+      const response = await getMembers(organizationId);
       if (!response.isSuccess || !response.data) {
         throw new Error(response.message);
       }
@@ -50,14 +75,8 @@ export function OrganizationWorkspace() {
   })();
 
   useEffect(() => {
-    async function fetchMembers() {
-      const response = await getMembers(organizationId);
-      if (response.isSuccess && response.data) {
-        setOrganizationMembers(response.data);
-      }
-    }
-    fetchMembers();
-  }, [organizationId, setOrganizationMembers]);
+    if (membersQuery.data) setOrganizationMembers(membersQuery.data);
+  }, [membersQuery.data, setOrganizationMembers]);
 
   function handleGroupCreated(group: GroupSummary) {
     queryClient.setQueryData<OrganizationGroups>(
@@ -89,6 +108,7 @@ export function OrganizationWorkspace() {
   return (
     <main className="flex h-[calc(100dvh-4rem-env(safe-area-inset-top))] min-h-0 overflow-hidden">
       <LeftBar
+        organization={organizationQuery.data ?? null}
         organizationId={organizationId}
         groups={groups}
         isAdmin={isAdmin}

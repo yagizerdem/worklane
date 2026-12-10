@@ -1,9 +1,21 @@
 "use client";
 
-import { SearchIcon, UsersIcon } from "lucide-react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import {
+  RefreshCwIcon,
+  SearchIcon,
+  UserCogIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { CreateGroupDialog } from "@app/organizations/[id]/components/create-group-dialog";
+import { ManageMembersDialog } from "@app/organizations/[id]/components/manage-members-dialog";
+import { OrganizationInfoDialog } from "@app/organizations/[id]/components/organization-info-dialog";
+import { OrganizationMonogram } from "@app/organizations/components/organization-monogram";
+import { organizationsQueryKey } from "@app/organizations/organization-requests";
+import { PullToRefresh } from "@components/pull-to-refresh";
 import { Avatar, AvatarFallback, AvatarImage } from "@components/ui/avatar";
+import { Button } from "@components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -18,8 +30,12 @@ import {
 } from "@components/ui/input-group";
 import { ProfileImageViewer } from "@components/profile-image-viewer";
 import { ScrollArea } from "@components/ui/scroll-area";
+import { Skeleton } from "@components/ui/skeleton";
 import type { GroupSummary } from "@dtos/group-dtos";
-import type { OrganizationMemeber } from "@dtos/organization-dtos";
+import type {
+  OrganizationMemeber,
+  OrganizationSummary,
+} from "@dtos/organization-dtos";
 import { useAuthUser } from "@hooks/use-auth-user";
 import { getProfileImageUrl } from "@lib/profile-image";
 import { cn } from "@lib/utils";
@@ -28,6 +44,7 @@ import { useChat } from "@providers/chat-provider";
 type Selection = { kind: "direct" | "group"; id: string };
 
 type LeftBarProps = {
+  organization: OrganizationSummary | null;
   organizationId: string;
   groups: GroupSummary[];
   isAdmin: boolean;
@@ -37,6 +54,7 @@ type LeftBarProps = {
 };
 
 export function LeftBar({
+  organization,
   organizationId,
   groups,
   isAdmin,
@@ -47,6 +65,15 @@ export function LeftBar({
   const { organizationMembers } = useChat();
   const { authUser } = useAuthUser();
   const [search, setSearch] = useState("");
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const [isManageMembersOpen, setIsManageMembersOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const organizationQueryKey = [...organizationsQueryKey, organizationId];
+  const isRefreshing = useIsFetching({ queryKey: organizationQueryKey }) > 0;
+
+  function refresh() {
+    return queryClient.refetchQueries({ queryKey: organizationQueryKey });
+  }
 
   const query = search.trim().toLowerCase();
   const matchingGroups = groups.filter((group) =>
@@ -76,8 +103,46 @@ export function LeftBar({
         selection ? "hidden" : "flex",
       )}
     >
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
-        <h2 className="text-lg font-semibold tracking-tight">Chats</h2>
+      <div className="flex h-16 shrink-0 items-center justify-between gap-1 pr-3 pl-2">
+        {organization ? (
+          <button
+            type="button"
+            onClick={() => setIsInfoOpen(true)}
+            aria-label={`${organization.name} info`}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <OrganizationMonogram
+              id={organization.id}
+              name={organization.name}
+              imageUrl={organization.imageUrl}
+              className="size-10"
+            />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold tracking-tight">
+                {organization.name}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {organization.memberCount === 1
+                  ? "1 member"
+                  : `${organization.memberCount} members`}
+              </span>
+            </span>
+          </button>
+        ) : (
+          <Skeleton className="mx-2 h-10 flex-1 rounded-xl" />
+        )}
+        {isAdmin && organization && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsManageMembersOpen(true)}
+            aria-label="Manage members"
+            title="Manage members"
+            className="size-11 shrink-0 sm:size-9"
+          >
+            <UserCogIcon />
+          </Button>
+        )}
         {isAdmin && (
           <CreateGroupDialog
             organizationId={organizationId}
@@ -86,8 +151,30 @@ export function LeftBar({
           />
         )}
       </div>
-      <div className="shrink-0 px-3 pb-2">
-        <InputGroup className="h-11 rounded-full bg-muted sm:h-9">
+      {organization && (
+        <OrganizationInfoDialog
+          organization={organization}
+          members={organizationMembers}
+          currentUserId={authUser?.id}
+          open={isInfoOpen}
+          onOpenChange={setIsInfoOpen}
+          onManageMembers={() => {
+            setIsInfoOpen(false);
+            setIsManageMembersOpen(true);
+          }}
+        />
+      )}
+      {organization?.isAdmin && (
+        <ManageMembersDialog
+          organization={organization}
+          members={organizationMembers}
+          currentUserId={authUser?.id}
+          open={isManageMembersOpen}
+          onOpenChange={setIsManageMembersOpen}
+        />
+      )}
+      <div className="flex shrink-0 items-center gap-1 pb-2 pl-3 pr-1.5">
+        <InputGroup className="h-11 flex-1 rounded-full bg-muted sm:h-9">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
@@ -99,67 +186,85 @@ export function LeftBar({
             onChange={(event) => setSearch(event.target.value)}
           />
         </InputGroup>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => refresh()}
+          disabled={isRefreshing}
+          aria-label="Refresh chats"
+          title="Refresh"
+          className="size-11 shrink-0 sm:size-9"
+        >
+          <RefreshCwIcon className={cn(isRefreshing && "animate-spin")} />
+        </Button>
       </div>
-      <ScrollArea className="min-h-0 flex-1">
-        {isEmpty ? (
-          <Empty className="px-6 py-12">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon />
-              </EmptyMedia>
-              <EmptyTitle>{query ? "No matches" : "No members yet"}</EmptyTitle>
-              <EmptyDescription>
-                {query
-                  ? "Try a different name."
-                  : "Members of this organization will appear here."}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="pb-[env(safe-area-inset-bottom)]">
-            {matchingGroups.length > 0 && (
-              <section aria-labelledby="groups-heading">
-                <SectionHeading id="groups-heading">Groups</SectionHeading>
-                <ul>
-                  {matchingGroups.map((group) => (
-                    <GroupRow
-                      key={group.id}
-                      group={group}
-                      isSelected={
-                        selection?.kind === "group" && selection.id === group.id
-                      }
-                      onSelect={() => onSelect({ kind: "group", id: group.id })}
-                    />
-                  ))}
-                </ul>
-              </section>
-            )}
-            {members.length > 0 && (
-              <section aria-labelledby="members-heading">
-                <SectionHeading id="members-heading">
-                  Members · {organizationMembers.length}
-                </SectionHeading>
-                <ul>
-                  {members.map((member) => (
-                    <MemberRow
-                      key={member.id}
-                      member={member}
-                      isCurrentUser={member.id === authUser?.id}
-                      isSelected={
-                        selection?.kind === "direct" &&
-                        selection.id === member.id
-                      }
-                      onSelect={() =>
-                        onSelect({ kind: "direct", id: member.id })
-                      }
-                    />
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        )}
-      </ScrollArea>
+      <PullToRefresh onRefresh={refresh} className="min-h-0 flex-1">
+        <ScrollArea className="h-full">
+          {isEmpty ? (
+            <Empty className="px-6 py-12">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <UsersIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {query ? "No matches" : "No members yet"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {query
+                    ? "Try a different name."
+                    : "Members of this organization will appear here."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="pb-[env(safe-area-inset-bottom)]">
+              {matchingGroups.length > 0 && (
+                <section aria-labelledby="groups-heading">
+                  <SectionHeading id="groups-heading">Groups</SectionHeading>
+                  <ul>
+                    {matchingGroups.map((group) => (
+                      <GroupRow
+                        key={group.id}
+                        group={group}
+                        isSelected={
+                          selection?.kind === "group" &&
+                          selection.id === group.id
+                        }
+                        onSelect={() =>
+                          onSelect({ kind: "group", id: group.id })
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {members.length > 0 && (
+                <section aria-labelledby="members-heading">
+                  <SectionHeading id="members-heading">
+                    Members · {organizationMembers.length}
+                  </SectionHeading>
+                  <ul>
+                    {members.map((member) => (
+                      <MemberRow
+                        key={member.id}
+                        member={member}
+                        isCurrentUser={member.id === authUser?.id}
+                        isSelected={
+                          selection?.kind === "direct" &&
+                          selection.id === member.id
+                        }
+                        onSelect={() =>
+                          onSelect({ kind: "direct", id: member.id })
+                        }
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+        </ScrollArea>
+      </PullToRefresh>
     </aside>
   );
 }

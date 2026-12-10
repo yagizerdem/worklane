@@ -3,40 +3,15 @@
 import { isValidObjectId } from "mongoose";
 import { ApiResponse, type IApiResponse } from "@auxiliary/api-response";
 import type { OrganizationGroups } from "@dtos/group-dtos";
-import type {
-  OrganizationMemeber,
-  OrganizationSummary,
-} from "@dtos/organization-dtos";
+import type { OrganizationMemeber } from "@dtos/organization-dtos";
 import { getCurrentUser } from "@lib/authorize";
 import { GroupModel, toGroupSummary } from "@models/group-model";
+import { OrganizationModel } from "@models/organization-model";
 import {
-  OrganizationModel,
-  toOrganizationSummary,
-} from "@models/organization-model";
-import type { UserDocument } from "@models/user-model";
-
-export async function getMyOrganizations(): Promise<
-  IApiResponse<OrganizationSummary[] | null>
-> {
-  const currentUser = await getCurrentUser();
-  if (!currentUser.isSuccess || !currentUser.data) {
-    return { ...currentUser, data: null };
-  }
-
-  const user = currentUser.data;
-
-  const organizations = await OrganizationModel.find({
-    $or: [{ adminUser: user.id }, { members: user.id }],
-  })
-    .sort({ updatedAt: -1 })
-    .lean();
-
-  const summaries = organizations.map((organization) =>
-    toOrganizationSummary(organization, user.id),
-  );
-
-  return { ...ApiResponse.ok(summaries) };
-}
+  organizationMemberFields,
+  toOrganizationMember,
+  type UserDocument,
+} from "@models/user-model";
 
 export async function getMembers(
   organizationId: string,
@@ -57,29 +32,14 @@ export async function getMembers(
     $or: [{ adminUser: user.id }, { members: user.id }],
   }).populate<{ members: UserDocument[] }>({
     path: "members",
-    select:
-      "displayName firstName lastName profileImage.contentType createdAt updatedAt",
+    select: organizationMemberFields,
   });
 
   if (!organization) {
     return { ...ApiResponse.notFound("Organization not found") };
   }
 
-  const members: OrganizationMemeber[] = organization.members.map((member) => {
-    return {
-      id: member._id.toString(),
-      displayName: member.displayName,
-      firstName: member.firstName,
-      lastName: member.lastName,
-      updatedAt: member.updatedAt.toISOString(),
-      profileImage: {
-        mimeType: member.profileImage?.contentType || "",
-        data: member.profileImage?.data,
-      },
-    };
-  });
-
-  return { ...ApiResponse.ok(members) };
+  return { ...ApiResponse.ok(organization.members.map(toOrganizationMember)) };
 }
 
 export async function getGroups(

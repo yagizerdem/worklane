@@ -110,12 +110,14 @@ export function CreateGroupDialog({
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
+        size="icon"
         onClick={() => setIsOpen(true)}
-        className="h-11 gap-2 px-3 sm:h-9"
+        aria-label="New group"
+        title="New group"
+        className="size-11 shrink-0 sm:size-9"
       >
         <UsersRoundIcon />
-        New group
       </Button>
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>

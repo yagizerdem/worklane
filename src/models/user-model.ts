@@ -7,6 +7,7 @@ import {
   type Model,
 } from "mongoose";
 import type { AuthUser } from "@dtos/auth-dtos";
+import type { OrganizationMemeber } from "@dtos/organization-dtos";
 
 export interface ProfileImage {
   data: Buffer;
@@ -87,6 +88,23 @@ export function toAuthUser(user: UserDocument): AuthUser {
     profileImage: {
       mimeType: user.profileImage?.contentType ?? "",
       data: user.profileImage?.data,
+    },
+  };
+}
+
+export const organizationMemberFields =
+  "displayName firstName lastName profileImage.contentType createdAt updatedAt";
+
+export function toOrganizationMember(user: UserDocument): OrganizationMemeber {
+  return {
+    id: user.id,
+    displayName: user.displayName,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    updatedAt: user.updatedAt.toISOString(),
+    profileImage: {
+      mimeType: user.profileImage?.contentType ?? "",
+      data: undefined,
     },
   };
 }
