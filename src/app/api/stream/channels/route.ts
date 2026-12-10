@@ -7,7 +7,7 @@ import {
   type StreamChannelDto,
 } from "@dtos/stream-dtos";
 import { authorize } from "@lib/authorize";
-import { streamClient } from "@lib/stream-chat-server";
+import { streamClient, upsertStreamUsers } from "@lib/stream-chat-server";
 import { validate } from "@lib/utils";
 import { withErrorHandler } from "@lib/with-error-handler";
 import { OrganizationModel } from "@models/organization-model";
@@ -54,12 +54,7 @@ export const POST = withErrorHandler(async (request) => {
   });
   if (participants.length !== 2) throw AppError.notFound("Member not found");
 
-  await streamClient.upsertUsers(
-    participants.map((participant) => ({
-      id: participant.id,
-      name: `${participant.firstName} ${participant.lastName}`,
-    })),
-  );
+  await upsertStreamUsers(participants, request.nextUrl.origin);
 
   const channelId = createDirectChannelId(organizationId, [
     user.id,

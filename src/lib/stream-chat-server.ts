@@ -1,5 +1,7 @@
 import "server-only";
 import { StreamClient } from "@stream-io/node-sdk";
+import { getProfileImageUrl } from "@lib/profile-image";
+import type { UserDocument } from "@models/user-model";
 
 const STREAM_CHAT_API_KEY = process.env.STREAM_CHAT_API_KEY;
 const STREAM_CHAT_API_SECRET = process.env.STREAM_CHAT_API_SECRET;
@@ -21,4 +23,24 @@ export const streamClient = (globalForStream.streamClient ??= new StreamClient(
 
 export function createStreamToken(userId: string): string {
   return streamClient.generateUserToken({ user_id: userId });
+}
+
+export async function upsertStreamUsers(
+  users: UserDocument[],
+  origin: string,
+): Promise<void> {
+  await streamClient.upsertUsers(
+    users.map((user) => ({
+      id: user.id,
+      name: `${user.firstName} ${user.lastName}`,
+      image: getProfileImageUrl(
+        {
+          id: user.id,
+          updatedAt: user.updatedAt,
+          profileImage: { mimeType: user.profileImage?.contentType ?? "" },
+        },
+        origin,
+      ),
+    })),
+  );
 }

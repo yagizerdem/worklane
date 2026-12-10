@@ -2,13 +2,12 @@ import { isValidObjectId } from "mongoose";
 import { ApiResponse } from "@auxiliary/api-response";
 import { AppError } from "@auxiliary/errors";
 import { authorize } from "@lib/authorize";
+import { readImageUpload, toImageResponse } from "@lib/image-upload";
+import { upsertStreamUsers } from "@lib/stream-chat-server";
 import { withErrorHandler } from "@lib/with-error-handler";
 import { UserModel, toAuthUser } from "@models/user-model";
 
 type ProfileImageContext = RouteContext<"/api/users/[userId]/profile-image">;
-
-const allowedImageTypes = ["image/png", "image/jpeg", "image/webp"];
-const maxImageSize = 2 * 1024 * 1024;
 
 export const GET = withErrorHandler(
   async (_request, { params }: ProfileImageContext) => {
@@ -22,12 +21,7 @@ export const GET = withErrorHandler(
       throw AppError.notFound("Profile image not found");
     }
 
-    return new Response(new Uint8Array(user.profileImage.data), {
-      headers: {
-        "Content-Type": user.profileImage.contentType,
-        "Cache-Control": "private, max-age=31536000, immutable",
-      },
-    });
+    return toImageResponse(user.profileImage);
   },
 );
 
@@ -40,31 +34,14 @@ export const PUT = withErrorHandler(
       throw AppError.forbidden("You can only change your own profile image");
     }
 
-    const profileImage = (await request.formData()).get("profileImage");
-    if (!(profileImage instanceof File) || profileImage.size === 0) {
-      throw AppError.badRequest("Validation failed", {
-        profileImage: "Choose an image to upload",
-      });
-    }
-    if (!allowedImageTypes.includes(profileImage.type)) {
-      throw AppError.badRequest("Validation failed", {
-        profileImage: "Use a PNG, JPEG or WebP image",
-      });
-    }
-    if (profileImage.size > maxImageSize) {
-      throw AppError.badRequest("Validation failed", {
-        profileImage: "Image must be 2 MB or smaller",
-      });
-    }
+    const profileImage = await readImageUpload(request, "profileImage");
 
     const user = await UserModel.findById(id);
     if (!user) throw AppError.unauthorized("User not found");
 
-    user.profileImage = {
-      data: Buffer.from(await profileImage.arrayBuffer()),
-      contentType: profileImage.type,
-    };
+    user.profileImage = profileImage;
     await user.save();
+    await upsertStreamUsers([user], request.nextUrl.origin);
 
     const body = ApiResponse.ok(toAuthUser(user), "Profile image updated");
     return Response.json(body, { status: body.httpStatusCode });

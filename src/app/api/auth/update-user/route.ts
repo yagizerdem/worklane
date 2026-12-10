@@ -3,6 +3,7 @@ import { AppError } from "@auxiliary/errors";
 import { createUpdateUserSchema } from "@dtos/auth-dtos";
 import { authorize, setAuthCookie } from "@lib/authorize";
 import { createToken } from "@lib/jwt";
+import { upsertStreamUsers } from "@lib/stream-chat-server";
 import { validate } from "@lib/utils";
 import { withErrorHandler } from "@lib/with-error-handler";
 import { UserModel, toAuthUser } from "@models/user-model";
@@ -31,6 +32,7 @@ export const PATCH = withErrorHandler(async (request) => {
 
   user.set({ firstName, lastName, displayName });
   await user.save();
+  await upsertStreamUsers([user], request.nextUrl.origin);
 
   if (isDisplayNameChanged) {
     await setAuthCookie(

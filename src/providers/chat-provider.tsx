@@ -7,6 +7,7 @@ import type { IApiResponse } from "@auxiliary/api-response";
 import type { AuthUser } from "@dtos/auth-dtos";
 import type { OrganizationMemeber } from "@dtos/organization-dtos";
 import { api } from "@lib/axios-wrapper";
+import { getProfileImageUrl } from "@lib/profile-image";
 import { withRetry } from "@lib/with-retry";
 import { useAuth } from "@providers/auth-provider";
 
@@ -76,7 +77,11 @@ function StreamChatConnector({ user, onClientChange }: StreamChatConnectorProps)
   const client = useCreateChatClient({
     apiKey: STREAM_CHAT_API_KEY,
     tokenOrProvider: fetchStreamToken,
-    userData: { id: user.id, name: `${user.firstName} ${user.lastName}` },
+    userData: {
+      id: user.id,
+      name: `${user.firstName} ${user.lastName}`,
+      image: getProfileImageUrl(user, window.location.origin),
+    },
   });
 
   useEffect(() => {

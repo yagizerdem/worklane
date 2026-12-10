@@ -34,6 +34,7 @@ export interface OrganizationMemeber {
   displayName: string;
   firstName: string;
   lastName: string;
+  updatedAt: string;
   profileImage: {
     mimeType: string;
     data: Buffer<ArrayBufferLike> | undefined;

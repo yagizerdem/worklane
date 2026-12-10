@@ -69,6 +69,7 @@ export async function getMembers(
       displayName: member.displayName,
       firstName: member.firstName,
       lastName: member.lastName,
+      updatedAt: member.updatedAt.toISOString(),
       profileImage: {
         mimeType: member.profileImage?.contentType || "",
         data: member.profileImage?.data,
