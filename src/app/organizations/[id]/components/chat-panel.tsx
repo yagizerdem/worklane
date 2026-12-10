@@ -2,17 +2,22 @@
 
 import {
   ArrowLeftIcon,
+  InfoIcon,
   MessageCircleIcon,
   MessageSquareWarningIcon,
 } from "lucide-react";
 import {
+  createContext,
+  useContext,
   useEffect,
   useEffectEvent,
   useState,
   useSyncExternalStore,
 } from "react";
-import type { Channel as StreamChannel } from "stream-chat";
+import type { Channel as StreamChannel, StreamChat } from "stream-chat";
 import {
+  ChannelAvatar,
+  type ChannelAvatarProps,
   ChannelHeader,
   Chat,
   MessageComposer,
@@ -27,6 +32,8 @@ import {
   type LayoutDescriptor,
 } from "stream-chat-react/slot-layout";
 import type { IApiResponse } from "@auxiliary/api-response";
+import { GroupInfoDialog } from "@app/organizations/[id]/components/group-info-dialog";
+import { ProfileImageViewer } from "@components/profile-image-viewer";
 import { Button } from "@components/ui/button";
 import {
   Empty,
@@ -36,12 +43,18 @@ import {
   EmptyTitle,
 } from "@components/ui/empty";
 import { Spinner } from "@components/ui/spinner";
+import type { GroupSummary } from "@dtos/group-dtos";
 import type { OrganizationMemeber } from "@dtos/organization-dtos";
 import type { StreamChannelDto } from "@dtos/stream-dtos";
+import { useAuthUser } from "@hooks/use-auth-user";
 import { api } from "@lib/axios-wrapper";
 import { cn } from "@lib/utils";
 import { useChat } from "@providers/chat-provider";
 import { useTheme } from "@providers/theme-provider";
+
+export type Conversation =
+  | { kind: "direct"; member: OrganizationMemeber }
+  | { kind: "group"; group: GroupSummary };
 
 const layouts: LayoutDescriptor[] = [
   { id: "channels", slots: ["channel", "thread"] },
@@ -66,93 +79,164 @@ function useIsDarkTheme() {
   return theme === "dark" || (theme === "system" && prefersDark);
 }
 
-type DirectChannelState =
-  | { memberId: string; channel: StreamChannel; hasError: false }
-  | { memberId: string; channel: null; hasError: true };
+function getConversationKey(conversation: Conversation) {
+  return conversation.kind === "direct"
+    ? `direct:${conversation.member.id}`
+    : `group:${conversation.group.id}`;
+}
+
+async function resolveChannelId(
+  organizationId: string,
+  conversation: Conversation,
+) {
+  if (conversation.kind === "group") return conversation.group.channelId;
+
+  const { data } = await api.post<IApiResponse<StreamChannelDto>>(
+    "/stream/channels",
+    { organizationId, destMemberId: conversation.member.id },
+  );
+  return data.id;
+}
+
+type ConversationHeaderActions = {
+  onBack: () => void;
+  onOpenGroupInfo: (() => void) | null;
+};
+
+const ConversationHeaderContext = createContext<ConversationHeaderActions>({
+  onBack: () => {},
+  onOpenGroupInfo: null,
+});
+
+function ConversationBackButton() {
+  const { onBack } = useContext(ConversationHeaderContext);
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onBack}
+      aria-label="Back to chats"
+      className="size-11 md:hidden"
+    >
+      <ArrowLeftIcon className="size-5" />
+    </Button>
+  );
+}
+
+function GroupInfoButton() {
+  const { onOpenGroupInfo } = useContext(ConversationHeaderContext);
+  if (!onOpenGroupInfo) return null;
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={onOpenGroupInfo}
+      aria-label="Group info"
+      className="size-11"
+    >
+      <InfoIcon className="size-5" />
+    </Button>
+  );
+}
+
+function ChannelHeaderAvatar(props: ChannelAvatarProps) {
+  return (
+    <ProfileImageViewer src={props.imageUrl} name={props.userName ?? ""}>
+      <ChannelAvatar {...props} />
+    </ProfileImageViewer>
+  );
+}
+
+type ConversationChannelState =
+  | { key: string; channel: StreamChannel; hasError: false }
+  | { key: string; channel: null; hasError: true };
 
 type ChatPanelProps = {
   organizationId: string;
-  member: OrganizationMemeber | null;
+  conversation: Conversation | null;
+  isAdmin: boolean;
   onBack: () => void;
+  onGroupUpdated: (group: GroupSummary) => void;
 };
 
-export function ChatPanel({ organizationId, member, onBack }: ChatPanelProps) {
-  const { streamChat } = useChat();
+export function ChatPanel({
+  organizationId,
+  conversation,
+  isAdmin,
+  onBack,
+  onGroupUpdated,
+}: ChatPanelProps) {
+  const { streamChat, organizationMembers } = useChat();
+  const { authUser } = useAuthUser();
+  const [groupInfoId, setGroupInfoId] = useState<string | null>(null);
+  const group = conversation?.kind === "group" ? conversation.group : null;
+  const headerActions: ConversationHeaderActions = {
+    onBack,
+    onOpenGroupInfo: group ? () => setGroupInfoId(group.id) : null,
+  };
   const isDarkTheme = useIsDarkTheme();
-  const [directChannel, setDirectChannel] =
-    useState<DirectChannelState | null>(null);
-  const memberId = member?.id;
+  const [channelState, setChannelState] =
+    useState<ConversationChannelState | null>(null);
+  const conversationKey = conversation && getConversationKey(conversation);
+  const openConversation = useEffectEvent(
+    async (client: StreamChat, key: string) => {
+      if (!conversation) return;
+      const channelId = await resolveChannelId(organizationId, conversation);
+      const channel = await client.channel("messaging", channelId).watch();
+      return { key, channel };
+    },
+  );
 
   useEffect(() => {
-    if (!streamChat || !memberId) return;
+    if (!streamChat || !conversationKey) return;
     let cancelled = false;
 
-    async function openDirectChannel(
-      client: NonNullable<typeof streamChat>,
-      destMemberId: string,
-    ) {
-      try {
-        const { data } = await api.post<IApiResponse<StreamChannelDto>>(
-          "/stream/channels",
-          { organizationId, destMemberId },
-        );
-        const channel = await client.channel(data.type, data.id).watch();
-        if (!cancelled) {
-          setDirectChannel({ memberId: destMemberId, channel, hasError: false });
+    openConversation(streamChat, conversationKey)
+      .then((result) => {
+        if (!cancelled && result) {
+          setChannelState({ ...result, hasError: false });
         }
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) {
-          setDirectChannel({
-            memberId: destMemberId,
+          setChannelState({
+            key: conversationKey,
             channel: null,
             hasError: true,
           });
         }
-      }
-    }
-
-    openDirectChannel(streamChat, memberId);
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [streamChat, organizationId, memberId]);
+  }, [streamChat, conversationKey]);
 
   const current =
-    directChannel && directChannel.memberId === memberId ? directChannel : null;
+    channelState && channelState.key === conversationKey ? channelState : null;
 
   return (
     <section
-      aria-label="Direct messages"
+      aria-label="Conversation"
       className={cn(
         "min-h-0 min-w-0 flex-1 flex-col",
-        member ? "flex" : "hidden md:flex",
+        conversation ? "flex" : "hidden md:flex",
       )}
     >
-      {member && (
-        <div className="flex h-14 shrink-0 items-center border-b px-2 md:hidden">
-          <Button
-            variant="ghost"
-            className="h-11 gap-2"
-            onClick={onBack}
-            aria-label="Back to members"
-          >
-            <ArrowLeftIcon />
-            Members
-          </Button>
-        </div>
-      )}
-      {!member ? (
+      {!conversation ? (
         <PanelMessage
           icon={<MessageCircleIcon />}
-          title="Select a member"
-          description="Choose someone from the list to start a private conversation."
+          title="Select a chat"
+          description="Choose a group or a member from the list to start messaging."
         />
       ) : current?.hasError ? (
         <PanelMessage
           icon={<MessageSquareWarningIcon />}
           title="Chat is unavailable"
           description="We couldn't open this conversation. Refresh the page to try again."
+          onBack={onBack}
         />
       ) : !streamChat || !current ? (
         <div
@@ -163,17 +247,30 @@ export function ChatPanel({ organizationId, member, onBack }: ChatPanelProps) {
           Opening conversation…
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <Chat
-            client={streamChat}
-            theme={isDarkTheme ? "str-chat__theme-dark" : "messaging light"}
-          >
-            <ChatView
-              layouts={layouts}
-              views={{ channels: <ChannelsView channel={current.channel} /> }}
-            />
-          </Chat>
+        <div className="flex min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
+          <ConversationHeaderContext.Provider value={headerActions}>
+            <Chat
+              client={streamChat}
+              theme={isDarkTheme ? "str-chat__theme-dark" : "messaging light"}
+            >
+              <ChatView
+                layouts={layouts}
+                views={{ channels: <ChannelsView channel={current.channel} /> }}
+              />
+            </Chat>
+          </ConversationHeaderContext.Provider>
         </div>
+      )}
+      {group && (
+        <GroupInfoDialog
+          group={group}
+          isAdmin={isAdmin}
+          currentUserId={authUser?.id}
+          members={organizationMembers}
+          open={groupInfoId === group.id}
+          onOpenChange={(open) => setGroupInfoId(open ? group.id : null)}
+          onUpdated={onGroupUpdated}
+        />
       )}
     </section>
   );
@@ -183,18 +280,34 @@ type PanelMessageProps = {
   icon: React.ReactNode;
   title: string;
   description: string;
+  onBack?: () => void;
 };
 
-function PanelMessage({ icon, title, description }: PanelMessageProps) {
+function PanelMessage({ icon, title, description, onBack }: PanelMessageProps) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">{icon}</EmptyMedia>
-          <EmptyTitle>{title}</EmptyTitle>
-          <EmptyDescription>{description}</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {onBack && (
+        <div className="flex h-14 shrink-0 items-center px-2 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            aria-label="Back to chats"
+            className="size-11"
+          >
+            <ArrowLeftIcon className="size-5" />
+          </Button>
+        </div>
+      )}
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">{icon}</EmptyMedia>
+            <EmptyTitle>{title}</EmptyTitle>
+            <EmptyDescription>{description}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
     </div>
   );
 }
@@ -216,7 +329,11 @@ function ChannelsView({ channel }: ChannelsViewProps) {
   return (
     <>
       <ChannelSlot slot="channel">
-        <ChannelHeader />
+        <ChannelHeader
+          Avatar={ChannelHeaderAvatar}
+          StartContent={ConversationBackButton}
+          EndContent={GroupInfoButton}
+        />
         <MessageList />
         <MessageComposer />
       </ChannelSlot>
