@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "stream-chat-react/dist/css/index.css" layer(stream);
+
+@layer stream-overrides {
+  .str-chat {
+    --str-chat__font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -147,5 +154,26 @@
   }
   html {
     @apply font-sans;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--lane-ink) 22%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--lane-ink) 22%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--lane-ink) 40%, transparent);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
